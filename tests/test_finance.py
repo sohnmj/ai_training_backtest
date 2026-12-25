@@ -473,9 +473,12 @@ def test_owner_equal_to_total_without_minority():
     # 칸마다 본다. 전기에는 비지배 값이 있는데 합이 맞지 않는다
     assert shares(owner, ("비지배지분", "", "23")) == ((915, None), False)
     assert shares(owner, (f"{MINORITY}|소수주주지분", "15", "23")) == ((None, None), False)
-    # 합계와 다르거나 지배 값이 둘이면 정하지 않는다
-    assert shares(("지배기업소유주지분", "914", "623")) == ((None, 623), False)
-    assert shares(owner, ("지배기업소유주지분", "930", "623")) == ((None, 623), False)
+    # 003620: 계정 없는 총포괄이익 줄이 같은 이름으로 있어도 합계와 같은 값을 쓴다
+    second = "지배기업소유주지분", "930", "640"
+    assert shares(owner, second) == ((915, 623), False)
+    # 합계와 같은 값이 없으면 정하지 않는다. 비지배 값이 있으면 합이 맞는 쌍이 있어야 한다
+    assert shares(("지배기업소유주지분", "914", "623"), second) == ((None, 623), False)
+    assert shares(owner, second, ("비지배지분", "15", "23")) == ((None, None), False)
 
 
 def test_total_profit_only_when_no_owner_line():
