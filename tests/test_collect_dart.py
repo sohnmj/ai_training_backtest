@@ -255,6 +255,51 @@ def test_opinion_kind(text, kind):
     assert collect_dart.opinion_kind(text) == kind
 
 
+@pytest.mark.parametrize("text", [
+    "적정의견이 아닌 의견", "적정하지 않음", "적정의견을 표명할 수 없음", "공정하게 표시하지 않음",
+    "공정하게 표시하고 있지 아니합니다", "비적정", "적정 검토", "적정성 검토",
+    "중요성의 관점에서 공정하게 표시하지 않은 사항이 발견되지 아니하였습니다",  # 037560 2021년
+    "재무제표는 적정하다고 볼 수 없으며 중요성의 관점에서 공정하게 표시하고 있습니다"])
+def test_negated_or_review_wording_is_not_unqualified(text):
+    assert collect_dart.opinion_kind(text) is None
+
+
+@pytest.mark.parametrize("text", [  # 모두 실제 자료에 나온 표기
+    "적정", "적정의견", "적정함", "적정.", "적정*", "적정(*)", "적정(공정)", "공정(적정)", "적정 (감사의견)", "적정(연결,별도)",
+    "적정(주1)", "적정(주1, 주2)", "개별 : 적정", "연결 : 적정\n별도 : 적정", "- 연결: 적정\n- 별도: 적정",
+    "연결재무제표 : 적정\n별도재무제표 : 적정", "적정 예외사항 없음 예외사항 없음 예외사항 없음",
+    "한국채택국제회계기준에 따라 중요성의 관점에서 적정하게 표시", "중요성의 관점에서 \n공정하게 표시하고 있음",
+    "한국채택국제회계기준에 따라 중요성의 관점에서 공정하게 표시하고 있음.",
+    "우리의 의견으로는 별첨된 회사의 재무제표는 회사의 2021년 12월 31일과 2020년 12월 31일 현재의 재무상태와 동일로 종료되는 "
+    "양 보고기간의 재무성과 및 현금흐름을 한국채택국제회계기준에 따라, 중요성의 관점에서 공정하게 표시하고 있습니다."])
+def test_known_unqualified_wording(text):
+    assert collect_dart.opinion_kind(text) == "적정"
+
+
+@pytest.mark.parametrize("fs,asked", [("CFS", 1), ("OFS", 0)])
+def test_blank_opinion_beside_readable_one_checks_original_only_if_consolidated(dart, tmp_path, monkeypatch, fs, asked):
+    monkeypatch.setattr(collect_dart, "AUDIT_YEARS", [2024])
+    no = "20250320001058"  # 014580
+    pd.DataFrame([{"stock_code": "014580", "report_nm": "사업보고서 (2024.12)", "rcept_no": no}]).to_parquet(
+        tmp_path / "data" / "filings_A.parquet")
+    fin = tmp_path / "data" / "raw" / "dart" / "fin"
+    fin.mkdir(parents=True)
+    (fin / "014580_2024_4.json").write_text(json.dumps({"fs": fs}))
+
+    def answer(path, p):
+        if path == "corpCode.xml":
+            return corp_zip(**{"014580": "11"})
+        if path == "document.xml":
+            return zipped(**{no: table(["제45기(당기)", "가", "적정의견", "", ""], ["제45기(당기)", "나", "한정의견", "", ""])})
+        return {"status": "000", "list": [opinion("제45기(당기)", "적정의견", no), opinion("제45기(당기)", None, no)]}
+
+    dart.answer = answer
+    collect_dart.collect_audit(["014580"])
+    df = pd.read_parquet(tmp_path / "data" / "audit.parquet")
+    assert df[df.source == "document"].opinion.tolist() == ["한정"] * asked
+    assert sum(path == "document.xml" for path, _ in dart.asked) == asked
+
+
 HEAD = "<TR><TH>사업연도</TH><TH>감사인</TH><TH>감사의견</TH><TH>강조사항 등</TH><TH>핵심감사사항</TH></TR>"
 
 

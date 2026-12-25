@@ -28,6 +28,11 @@ AUDIT_YEARS = range(2020, 2026)
 KEEP = re.compile("매출|수익|영업|순이익|순손|이자|지배")
 KEEP_ID = {"Assets", "Liabilities", "Equity"}
 KEEP_NAME = {"자산총계", "부채총계", "자본총계"}
+# '적정'으로 인정하는 표기. '적정하지 않음' 같은 문구가 섞이지 않게 실제 자료에서 확인한 형태만 받는다
+UNQUALIFIED = re.compile(
+    r"(-?((별도|연결|개별)(재무제표)?:)?(적정(의견|함)?|공정\(적정\))"
+    r"(\((공정|감사의견|연결,별도|주\d+(,주\d+)*|\*)\))?[.*]?)+(예외사항없음)*"
+    r"|((?!않|아니|아닌|없|검토).)*중요성의관점에서(공정|적정)하게표시(하고있(음|습니다))?\.?")
 OPINIONS = ["적정", "한정", "부적정", "의견거절"]  # 뒤로 갈수록 나쁘다
 
 
@@ -212,9 +217,7 @@ def opinion_kind(text) -> str | None:
         return "부적정"
     if re.search("(?<!비)한정|제외하고는.*공정하게", text):
         return "한정"
-    if re.search("적정(?!성)|공정하게표시", text):
-        return "적정"
-    return None
+    return "적정" if UNQUALIFIED.fullmatch(text) else None
 
 
 def audit_table(rcept_no: str) -> list[tuple[str, str]]:
@@ -292,6 +295,10 @@ def audit_responses(code: str, corp: str) -> dict[tuple, list[dict]]:
     return found
 
 
+def has_consolidated(code: str, year: int) -> bool:
+    return json.loads((raw() / "fin" / f"{code}_{year}_4.json").read_text(encoding="utf-8"))["fs"] == "CFS"
+
+
 def collect_audit(codes) -> None:
     """API는 마지막 정정본만 주므로, 최초 사업보고서의 의견이 아니면 그 원문에서 읽은 줄을 더한다."""
     first = first_annual_reports()
@@ -303,10 +310,13 @@ def collect_audit(codes) -> None:
         api = [(code, year, r.get("adt_opinion"), r["rcept_no"], "api")
                for key, group in found.items() for year, r in zip(years[key], group)]
         rows += api
-        known = {(year, no) for _, year, text, no, _ in api if opinion_kind(text)}
         for year in AUDIT_YEARS:
             no = first.get((code, year))
-            if no is None or (year, no) in known:
+            if no is None:
+                continue
+            kinds = [opinion_kind(text) for _, y, text, n, _ in api if (y, n) == (year, no)]
+            # 별도만 있는 회사는 연결 칸이 비는 것이 정상이다
+            if any(kinds) and (all(kinds) or not has_consolidated(code, year)):
                 continue
             opinion = read_opinion(year, no, labels)
             if opinion:
