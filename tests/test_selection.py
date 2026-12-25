@@ -160,6 +160,20 @@ def test_neighbors_by_cut():
     assert pick({c55: 0.02, c50: 0.01}, [c55]) == BASELINE
 
 
+def test_cut_60_is_a_neighbor_for_other_weights():
+    w50, w55, w60, w65, w70 = (Params(weights=W, cut=c) for c in (50, 55, 60, 65, 70))
+    assert pick({w55: 0.02, w60: 0.009}, [w55]) == BASELINE  # 기준안 1%보다 낮은 이웃
+    assert pick({w55: 0.02, w50: 0.012, w60: 0.012}, [w55]) == w55
+    assert pick({w65: 0.02, w60: 0.009, w70: 0.012}, [w65]) == BASELINE
+    assert pick({w65: 0.02, w60: 0.012, w70: 0.012}, [w65]) == w65
+
+
+def test_missing_cut_60_neighbor_is_an_error():
+    w50, w55 = Params(weights=W, cut=50), Params(weights=W, cut=55)
+    with pytest.raises(KeyError):
+        choose({BASELINE: account(0.01), w50: account(0.012), w55: account(0.02)}, [w55], FOUR)
+
+
 def test_marcap_and_account_limit_have_no_neighbors():
     for p in (Params(cut=55, min_marcap=2000e8), Params(cut=55, account_risk=0.0275)):
         assert pick({p: 0.02}) == p

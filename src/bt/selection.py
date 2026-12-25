@@ -53,12 +53,15 @@ def gate(base, cand, neighbors: list, halves: list[str]) -> dict[str, bool]:
 
 
 def neighbors_of(p: Params) -> list[Params]:
-    """같은 배점에서 문턱이 한 칸 옆인 설정. 기준값 60점은 뺀다. 시총·계좌 한도를 바꾼 설정은 이웃을 실행하지 않으므로 없다."""
+    """같은 배점에서 문턱이 한 칸 옆인 설정. 기준 배점의 60점은 기준안 자신이라 뺀다.
+
+    시총·계좌 한도를 바꾼 설정은 이웃을 실행하지 않으므로 없다.
+    """
     if (p.min_marcap, p.account_risk) != (BASELINE.min_marcap, BASELINE.account_risk):
         return []
     cuts = sorted({g.cut for g in grid_stage1()})
     i = cuts.index(p.cut)
-    return [replace(p, cut=c) for c in cuts[max(i - 1, 0):i] + cuts[i + 1:i + 2] if c != BASELINE.cut]
+    return [replace(p, cut=c) for c in cuts[max(i - 1, 0):i] + cuts[i + 1:i + 2] if (p.weights, c) != (BASELINE.weights, BASELINE.cut)]
 
 
 def items(p: Params) -> tuple:
