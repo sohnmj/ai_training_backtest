@@ -1,0 +1,7 @@
+.env
+data/
+results/runs/
+__pycache__/
+.pytest_cache/
+.superpowers/
+.claude/settings.local.json
