@@ -3,6 +3,7 @@ import json
 import traceback
 import urllib.error
 import zipfile
+from types import SimpleNamespace
 from urllib.parse import parse_qs, urlsplit
 
 import pandas as pd
@@ -30,12 +31,7 @@ def corp_zip(**codes):
 @pytest.fixture
 def dart(tmp_path, monkeypatch):
     """answer(path, params)가 응답을 정한다. 보낸 요청은 asked에 쌓인다."""
-    class Fake:
-        asked = []
-        answer = None
-
-    fake = Fake()
-    fake.asked = []
+    fake = SimpleNamespace(asked=[], answer=None)
 
     def send(request, timeout):
         url = urlsplit(request.full_url)
@@ -229,6 +225,24 @@ def test_audit_keeps_year_and_receipt_of_each_opinion(dart, tmp_path, monkeypatc
     assert list(df.columns) == ["code", "year", "opinion", "rcept_no"]
     assert df.values.tolist() == [["000010", 2020, "적정", "20210309000744"], ["000010", 2019, "한정", "20210309000744"],
                                   ["000010", 2018, "적정의견", "20210309000744"]]
+
+
+@pytest.mark.parametrize("labels,years", [
+    (["제 58 기 (당) 기", "제 57기 (전) 기", "제 56 기 (전전) 기"], [2022, 2021, 2020]),
+    (["제76기(당기)", "제75기(당기)", "제74기(전기)"], [2022, 2021, 2020]),  # 구분을 잘못 적은 회사가 많아 기수가 먼저다
+    (["제48기(전기)", "제47기(전전기)", "-"], [2021, 2020, None]),            # 당기 줄이 빠진 응답
+    (["제55기", "제54기", "제53기"], [2022, 2021, 2020]),                    # 구분 없음, 가장 큰 기수가 당기
+    (["2022년", "2021년", "2020년"], [2022, 2021, 2020]),
+    (["당기", "전기", "전전기"], [2022, 2021, 2020]),
+    (["제22기(당기)", "제2기(전기)"], [2022, 2021]),                          # 기수 오타
+])
+def test_opinion_years(labels, years):
+    assert collect_dart.opinion_years({2022: labels})[2022] == years
+
+
+def test_opinion_years_without_current_row_follow_other_responses():
+    years = collect_dart.opinion_years({2020: ["제65기", "제64기"], 2021: ["제67기(당기)", "제66기(전기)"]})
+    assert years[2020] == [2019, 2018]
 
 
 def test_company(dart, tmp_path):

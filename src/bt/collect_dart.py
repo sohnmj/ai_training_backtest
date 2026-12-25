@@ -157,23 +157,57 @@ def collect_financials(codes) -> None:
         cached(raw() / "fin" / f"{code}_{y}_{q}.json", partial(download_financial, corp, y, q))
 
 
-def opinion_year(label: str, year: int) -> int | None:
-    """'제51기\\n(전기)' 같은 표기를 사업연도로 바꾼다. year는 요청한 사업연도."""
-    for word, back in (("전전기", 2), ("전기", 1), ("당기", 0)):
-        if word in label:
-            return year - back
-    return None
+def opinion_years(labels: dict[int, list[str]]) -> dict[int, list[int | None]]:
+    """한 회사의 {요청 사업연도: ['제51기\\n(전기)', ...]}를 의견이 속한 사업연도로 바꾼다. 모르면 None.
+
+    당기·전기를 잘못 적은 응답이 많아 기수를 먼저 쓴다.
+    """
+    def term(label):
+        found = re.search(r"제\s*(\d+)", label)
+        return int(found[1]) if found else None
+
+    def back(label):
+        return 2 if "전전" in label else 1 if "전" in label else 0 if "당" in label else None
+
+    base = {}  # 요청 연도별 (사업연도 - 기수)
+    for year, texts in labels.items():
+        top = max((x for x in texts if term(x) is not None), key=term, default=None)
+        if top is not None and back(top) is not None:
+            base[year] = year - back(top) - term(top)
+    common = max(base.values(), key=list(base.values()).count, default=None)
+
+    result = {}
+    for year, texts in labels.items():
+        terms = [term(x) for x in texts if term(x) is not None]
+        shift = base.get(year, common)
+        if shift is None and terms:
+            shift = year - max(terms)
+        result[year] = []
+        for label in texts:
+            by_term = term(label) + shift if term(label) is not None else None
+            stated = set(re.findall(r"20\d\d", label))
+            if by_term is not None and year - 2 <= by_term <= year:
+                result[year].append(by_term)
+            elif len(stated) == 1:
+                result[year].append(int(stated.pop()))
+            else:
+                result[year].append(year - back(label) if back(label) is not None else None)
+    return result
 
 
 def collect_audit(codes) -> None:
-    jobs = [(code, corp, year) for code, corp in with_corp(codes) for year in AUDIT_YEARS]
+    jobs = with_corp(codes)
     rows = []
-    for code, corp, year in progress(jobs, "감사의견"):
-        data = cached_call(f"audit/{code}_{year}.json", "accnutAdtorNmNdAdtOpinion.json",
-                           corp_code=corp, bsns_year=year, reprt_code="11011")
-        rows += [(code, opinion_year(r.get("bsns_year") or "", year), r.get("adt_opinion"), r["rcept_no"]) for r in data.get("list", [])]
+    for code, corp in progress(jobs, "감사의견"):
+        found = {year: cached_call(f"audit/{code}_{year}.json", "accnutAdtorNmNdAdtOpinion.json",
+                                   corp_code=corp, bsns_year=year, reprt_code="11011").get("list", [])
+                 for year in AUDIT_YEARS}
+        years = opinion_years({y: [r.get("bsns_year") or "" for r in found[y]] for y in found})
+        rows += [(code, year, r.get("adt_opinion"), r["rcept_no"])
+                 for y in found for year, r in zip(years[y], found[y])]
     df = pd.DataFrame(rows, columns=["code", "year", "opinion", "rcept_no"])
-    print(f"감사의견 연도를 알 수 없음 {df.year.isna().sum()}건")
+    unknown = df[df.year.isna()]
+    print(f"연도를 알 수 없는 감사의견 {len(unknown)}줄, 그중 의견이 적힌 것 {unknown.opinion.notna().sum()}줄")
     df = df.dropna(subset="year").astype({"year": int}).drop_duplicates()
     df.to_parquet(ROOT / "data" / "audit.parquet", index=False)
 
