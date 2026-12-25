@@ -28,6 +28,7 @@ AUDIT_YEARS = range(2020, 2026)
 KEEP = re.compile("매출|수익|영업|순이익|순손|이자|지배")
 KEEP_ID = {"Assets", "Liabilities", "Equity"}
 KEEP_NAME = {"자산총계", "부채총계", "자본총계"}
+OPINIONS = ["적정", "한정", "부적정", "의견거절"]  # 뒤로 갈수록 나쁘다
 
 
 class DailyLimit(Exception):
@@ -39,7 +40,8 @@ class NoDocument(Exception):
 
 
 def api_key() -> str:
-    for line in (ROOT / ".env").read_text(encoding="utf-8-sig").splitlines():
+    path = ROOT / ".env"
+    for line in path.read_text(encoding="utf-8-sig").splitlines() if path.exists() else []:
         if line.startswith("DART_API_KEY="):
             return line.split("=", 1)[1].strip().strip("\"'")
     raise SystemExit(".env에 DART_API_KEY가 없습니다")
@@ -157,85 +159,204 @@ def collect_financials(codes) -> None:
         cached(raw() / "fin" / f"{code}_{y}_{q}.json", partial(download_financial, corp, y, q))
 
 
-def opinion_years(labels: dict[int, list[str]]) -> dict[int, list[int | None]]:
-    """한 회사의 {요청 사업연도: ['제51기\\n(전기)', ...]}를 의견이 속한 사업연도로 바꾼다. 모르면 None.
+def term(label: str) -> int | None:
+    """'제51기(전기)' -> 51"""
+    found = re.search(r"제\s*(\d+)|(\d+)\s*기", label)
+    return int(found[1] or found[2]) if found else None
 
-    당기·전기를 잘못 적은 응답이 많아 기수를 먼저 쓴다.
+
+def opinion_years(labels: dict[tuple, list[str]]) -> dict[tuple, list[int | None]]:
+    """한 회사의 {(요청 사업연도, 접수번호): ['제51기\\n(전기)', ...]}를 의견이 속한 사업연도로 바꾼다. 모르면 None.
+
+    당기·전기를 잘못 적은 보고서가 많아 기수를 먼저 쓰고, 기수와 연도의 차이는 회사 전체에서 가장 흔한 값을 쓴다.
     """
-    def term(label):
-        found = re.search(r"제\s*(\d+)", label)
-        return int(found[1]) if found else None
-
     def back(label):
         return 2 if "전전" in label else 1 if "전" in label else 0 if "당" in label else None
 
-    base = {}  # 요청 연도별 (사업연도 - 기수)
-    for year, texts in labels.items():
+    shifts = []  # 보고서별 (사업연도 - 기수)
+    for (year, *_), texts in labels.items():
         top = max((x for x in texts if term(x) is not None), key=term, default=None)
         if top is not None and back(top) is not None:
-            base[year] = year - back(top) - term(top)
-    common = max(base.values(), key=list(base.values()).count, default=None)
+            shifts.append(year - back(top) - term(top))
+    common = max(shifts, key=shifts.count, default=None)
 
     result = {}
-    for year, texts in labels.items():
+    for key, texts in labels.items():
+        year = key[0]
         terms = [term(x) for x in texts if term(x) is not None]
-        shift = base.get(year, common)
-        if shift is None and terms:
-            shift = year - max(terms)
-        result[year] = []
+        shift = year - max(terms) if common is None and terms else common
+        result[key] = []
         for label in texts:
             by_term = term(label) + shift if term(label) is not None else None
+            by_word = year - back(label) if back(label) is not None else None
             stated = set(re.findall(r"20\d\d", label))
-            if by_term is not None and year - 2 <= by_term <= year:
-                result[year].append(by_term)
+            # 같은 기수에 당기와 전기가 함께 있으면 기수가 오타다
+            clash = len({back(x) for x in texts if term(x) == term(label)}) > 1
+            if by_term is not None and year - 3 <= by_term <= year and not (clash and by_word is not None):
+                result[key].append(by_term)
             elif len(stated) == 1:
-                result[year].append(int(stated.pop()))
+                result[key].append(int(stated.pop()))
             else:
-                result[year].append(year - back(label) if back(label) is not None else None)
+                result[key].append(by_word)
     return result
 
 
-def collect_audit(codes) -> None:
-    jobs = with_corp(codes)
+def opinion_kind(text) -> str | None:
+    """감사의견 문구를 OPINIONS 가운데 하나로 바꾼다. 여러 의견이 있으면 나쁜 쪽, 확실하지 않으면 None."""
+    text = re.sub(r"\s", "", text) if isinstance(text, str) else ""  # parquet의 빈 값은 nan이다
+    if "내부회계" in text:  # 재무제표에 대한 의견이 아니다
+        return None
+    if re.search("의견거절|의견을표명하지|의견표명을거절", text):
+        return "의견거절"
+    if re.search("부적정|공정하게표시하고있지않", text):
+        return "부적정"
+    if re.search("(?<!비)한정|제외하고는.*공정하게", text):
+        return "한정"
+    if re.search("적정(?!성)|공정하게표시", text):
+        return "적정"
+    return None
+
+
+def audit_table(rcept_no: str) -> list[tuple[str, str]]:
+    """사업보고서 감사의견 표의 (사업연도, 감사의견). 별도와 연결 표가 나뉘어 있으면 모두 담는다."""
+    def clean(cell):
+        return re.sub(r"\s+", " ", html.unescape(re.sub("<[^>]*>|&cr;", " ", cell))).strip()
+
     rows = []
-    for code, corp in progress(jobs, "감사의견"):
-        found = {year: cached_call(f"audit/{code}_{year}.json", "accnutAdtorNmNdAdtOpinion.json",
-                                   corp_code=corp, bsns_year=year, reprt_code="11011").get("list", [])
-                 for year in AUDIT_YEARS}
-        years = opinion_years({y: [r.get("bsns_year") or "" for r in found[y]] for y in found})
-        rows += [(code, year, r.get("adt_opinion"), r["rcept_no"])
-                 for y in found for year, r in zip(years[y], found[y])]
-    df = pd.DataFrame(rows, columns=["code", "year", "opinion", "rcept_no"])
+    for table in re.split(r"(?i)<TABLE\b", document_parts(rcept_no).get(f"{rcept_no}.xml", ""))[1:]:
+        table = re.split(r"(?i)</TABLE>", table)[0]
+        if not re.search("강조|특기", table):
+            continue
+        found = []
+        columns, spans = None, {}  # spans: 열 -> (남은 행 수, 값)
+        for tr in re.split(r"(?i)<TR\b", table)[1:]:
+            cells = [(m[1], clean(m[2])) for m in re.finditer(r"(?is)<T[DHEU]\b([^>]*)>(.*?)</T[DHEU]>", tr)]
+            row = []
+            while cells or len(row) in spans:
+                if len(row) in spans:
+                    left, value = spans.pop(len(row))
+                    if left > 1:
+                        spans[len(row)] = left - 1, value
+                    row.append(value)
+                    continue
+                attributes, value = cells.pop(0)
+                size = {k.upper(): int(n) for k, n in re.findall(r"""(?i)\b(ROWSPAN|COLSPAN)=["']?(\d+)""", attributes)}
+                for _ in range(size.get("COLSPAN", 1)):
+                    if size.get("ROWSPAN", 1) > 1:
+                        spans[len(row)] = size["ROWSPAN"] - 1, value
+                    row.append(value)
+            names = [x.replace(" ", "") for x in row]
+            if columns is None:
+                year = next((i for i, x in enumerate(names) if x == "사업연도"), None)
+                view = next((i for i, x in enumerate(names) if "감사의견" in x), None)
+                # 내부회계관리제도 의견 표에는 강조사항(옛 서식은 특기사항) 열이 없다
+                if year is not None and view is not None and any("강조사항" in x or "특기사항" in x for x in names):
+                    columns = year, view
+            elif len(row) > max(columns):
+                found.append((row[columns[0]], row[columns[1]]))
+        # 뒤에 종속회사의 의견 표가 오기도 한다. 첫 표와 겹치는 기수가 없으면 다른 회사다
+        if not rows or {term(x) for x, _ in rows} & {term(x) for x, _ in found}:
+            rows += found
+    return rows
+
+
+def read_opinion(year: int, rcept_no: str, labels: dict[tuple, list[str]]) -> str | None:
+    """사업보고서 원문의 당기 감사의견. labels는 같은 회사의 다른 응답이고 기수를 맞추는 데 쓴다."""
+    try:
+        rows = audit_table(rcept_no)
+    except NoDocument:
+        return None
+    key = (year, rcept_no, "document")
+    years = opinion_years({**labels, key: [label for label, _ in rows]})[key]
+    texts = [text for y, (_, text) in zip(years, rows) if y == year and re.sub(r"\s", "", text) not in ("", "-", "해당사항없음")]
+    kinds = {opinion_kind(text) for text in texts}
+    return max(kinds, key=OPINIONS.index) if kinds and None not in kinds else None
+
+
+def first_annual_reports() -> dict[tuple[str, int], str]:
+    """(종목, 사업연도)별로 가장 먼저 접수된 사업보고서. 제출기한연장신고서는 사업보고서가 아니다."""
+    df = pd.read_parquet(ROOT / "data" / "filings_A.parquet", columns=["stock_code", "report_nm", "rcept_no"])
+    df["year"] = df.report_nm.str.extract(r"^(?:\[[^\]]*\])?사업보고서 \((\d{4})\.\d\d\)")[0]
+    df = df.dropna(subset="year").sort_values("rcept_no").drop_duplicates(["stock_code", "year"])
+    return {(code, int(year)): no for code, year, no in zip(df.stock_code, df.year, df.rcept_no)}
+
+
+def audit_responses(code: str, corp: str) -> dict[tuple, list[dict]]:
+    """(요청 사업연도, 접수번호) -> 응답 줄. 결산월을 바꾼 회사는 한 응답에 두 보고서가 온다."""
+    found = {}
+    for year in AUDIT_YEARS:
+        data = cached_call(f"audit/{code}_{year}.json", "accnutAdtorNmNdAdtOpinion.json",
+                           corp_code=corp, bsns_year=year, reprt_code="11011")
+        for r in data.get("list", []):
+            found.setdefault((year, r["rcept_no"]), []).append(r)
+    return found
+
+
+def collect_audit(codes) -> None:
+    """API는 마지막 정정본만 주므로, 최초 사업보고서의 의견이 아니면 그 원문에서 읽은 줄을 더한다."""
+    first = first_annual_reports()
+    rows, unread = [], []
+    for code, corp in progress(with_corp(codes), "감사의견"):
+        found = audit_responses(code, corp)
+        labels = {key: [r.get("bsns_year") or "" for r in group] for key, group in found.items()}
+        years = opinion_years(labels)
+        api = [(code, year, r.get("adt_opinion"), r["rcept_no"], "api")
+               for key, group in found.items() for year, r in zip(years[key], group)]
+        rows += api
+        known = {(year, no) for _, year, text, no, _ in api if opinion_kind(text)}
+        for year in AUDIT_YEARS:
+            no = first.get((code, year))
+            if no is None or (year, no) in known:
+                continue
+            opinion = read_opinion(year, no, labels)
+            if opinion:
+                rows.append((code, year, opinion, no, "document"))
+            else:
+                unread.append(f"{code} {year} {no}")
+    df = pd.DataFrame(rows, columns=["code", "year", "opinion", "rcept_no", "source"])
     unknown = df[df.year.isna()]
     print(f"연도를 알 수 없는 감사의견 {len(unknown)}줄, 그중 의견이 적힌 것 {unknown.opinion.notna().sum()}줄")
     df = df.dropna(subset="year").astype({"year": int}).drop_duplicates()
     df.to_parquet(ROOT / "data" / "audit.parquet", index=False)
+    (ROOT / "data" / "audit_unread.txt").write_text("".join(f"{x}\n" for x in unread), encoding="utf-8")
+    print(f"원문에서 읽은 의견 {(df.source == 'document').sum()}건, 읽지 못함 {len(unread)}건")
 
 
 def collect_company(codes) -> None:
-    rows = [(code, corp, cached_call(f"company/{code}.json", "company.json", corp_code=corp)["acc_mt"])
-            for code, corp in progress(with_corp(codes), "회사 개황")]
+    rows = []
+    for code, corp in progress(with_corp(codes), "회사 개황"):
+        data = cached_call(f"company/{code}.json", "company.json", corp_code=corp)
+        if "acc_mt" not in data:
+            raise RuntimeError(f"{code}: 회사 개황 자료 없음(상태 {data['status']})")
+        rows.append((code, corp, data["acc_mt"]))
     pd.DataFrame(rows, columns=["code", "corp_code", "acc_mt"]).to_parquet(ROOT / "data" / "company.parquet", index=False)
 
 
-def document(rcept_no: str) -> str:
-    """공시 원문의 글자만. 첨부된 감사보고서도 이어 붙인다."""
+def document_parts(rcept_no: str) -> dict[str, str]:
+    """파일 이름 -> 태그가 남은 원문."""
     body = cached(raw() / "doc" / f"{rcept_no}.zip", lambda: call("document.xml", rcept_no=rcept_no))
-    texts = []
+    parts = {}
     with zipfile.ZipFile(io.BytesIO(body)) as z:
         for name in sorted(z.namelist()):
             data = z.read(name)
             try:
-                text = data.decode("utf-8-sig")
+                parts[name] = data.decode("utf-8-sig")
             except UnicodeDecodeError:
-                text = data.decode("cp949", errors="replace")
-            text = re.sub(r"(?is)<(style|script)\b.*?</\1>|<!.*?>|<\?.*?>", "", text)
-            text = re.sub(r"(?i)</?(span|a|b|i|u|font)\b[^>]*>", "", text)
-            text = re.sub(r"(?i)</?(td|th|te|tu)\b[^>]*>", " ", text)
-            text = re.sub(r"</?[A-Za-z][^>]*>", "\n", text)  # 본문의 '<주1>' 같은 표기는 남긴다
-            text = html.unescape(text).replace("&cr;", "\n")
-            lines = (re.sub(r"\s+", " ", line).strip() for line in text.split("\n"))
-            texts.append("\n".join(line for line in lines if line))
+                parts[name] = data.decode("cp949", errors="replace")
+    return parts
+
+
+def document(rcept_no: str) -> str:
+    """공시 원문의 글자만. 첨부된 감사보고서도 이어 붙인다."""
+    texts = []
+    for text in document_parts(rcept_no).values():
+        text = re.sub(r"(?is)<(style|script)\b.*?</\1>|<!.*?>|<\?.*?>", "", text)
+        text = re.sub(r"(?i)</?(span|a|b|i|u|font)\b[^>]*>", "", text)
+        text = re.sub(r"(?i)</?(td|th|te|tu)\b[^>]*>", " ", text)
+        text = re.sub(r"</?[A-Za-z][^>]*>", "\n", text)  # 본문의 '<주1>' 같은 표기는 남긴다
+        text = html.unescape(text).replace("&cr;", "\n")
+        lines = (re.sub(r"\s+", " ", line).strip() for line in text.split("\n"))
+        texts.append("\n".join(line for line in lines if line))
     return "\n".join(texts)
 
 
