@@ -12,7 +12,7 @@ from bt import experiment, rule_test
 from bt.config import BASELINE
 from bt.experiment import run_params
 from bt.ledger import NAV, ORDERS, SKIPS, TRADES, Result
-from bt.rule_test import CONFIRM_END, SETTINGS, confirm, exit_table, judge, measure, no_score, outcome, trade_changes, unchanged, winner
+from bt.rule_test import CONFIRM_END, SETTINGS, confirm, exit_table, judge, measure, no_score, largest, outcome, trade_changes, unchanged, winner
 
 ONE, TWO, THREE, ALL = SETTINGS.values()
 BASE = {"return": -0.04, "halves": [-0.01] * 4, "mdd": 0.05, "violations": 0, "without_top": -0.08, "costly": -0.05, "buys": 52}
@@ -206,6 +206,12 @@ def test_exit_table_adds_up():
     assert rows["손절선 + 60일선"] == [2, "5.0일", "-50,000원", "-5.00%"]  # 적힌 순서가 달라도 같은 사유다
     assert rows["보유 중(평가손익)"] == [1, "-", "+499,000원", "99.80%"]
     assert rows["합계"][0] == 4
+
+
+def test_largest_trade_and_its_share():
+    result = fake([5e6, 1e6, 3e6])  # 2022년에 산 900만 원 거래는 구간 밖이다
+    trade, pnl, share = largest(result, PANEL)
+    assert (trade.entry_date, pnl, share) == (pd.Timestamp("2023-03-01"), 5e6, pytest.approx(0.05))
 
 
 def test_no_score_groups_add_up():

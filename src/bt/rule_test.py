@@ -111,6 +111,13 @@ def exit_table(result, panel, start, end) -> list[list]:
             for name, own in groups for days in [holding_days(trades[own], panel.close.index)]]
 
 
+def largest(result, panel) -> tuple:
+    """2023~2024년에 산 거래 중 가장 많이 번 것: (거래, 손익, 구간 시작 순자산 대비)."""
+    start, end = period(FINAL)
+    pnl = profits(new_trades(result, start, end), result, panel, end)
+    return result.trades.loc[pnl.idxmax()], pnl.max(), pnl.max() / segment(result.nav.set_index("date").nav, start, end).iloc[0]
+
+
 def no_score(skips, panel, failed) -> tuple[pd.DataFrame, pd.DataFrame, int]:
     """'점수 없음'을 겹치지 않게 (자격 미달, 자료가 없어 자격을 판단 못 함, 자격은 있는데 지표 누락)으로 나눈다.
 
@@ -178,6 +185,15 @@ def build() -> str:
     numbers = table(["설정", "누적수익률", "기준안보다 높은 반년", "최대낙폭", "한도 위반", "상위 3건을 뺀 수익률", "비용 0.50% 수익률", "신규 매수"], rows)
     halves = table(["설정", *FINAL], [[name, *map(pct, values[p]["halves"])] for name, p in names.items()])
     buys = table(["설정", *HALVES, "2023~2024 합계"], [[name, *entries(r), sum(entries(r)[2:])] for name, r in results.items()])
+    tops = []
+    for name, p in names.items():
+        t, pnl, share = largest(results[name], panel)
+        skips = results[name].skips
+        blocked = int(((skips.reason == "account") & (skips.date >= start)).sum())
+        sold = "보유 중" if pd.isna(t.exit_date) else f"{t.exit_date:%Y-%m-%d}"
+        tops.append([name, f"{panel.name.at[t.entry_date, t.code]} ({t.entry_date:%Y-%m-%d} ~ {sold})", won(pnl), pct(share), pct(values[p]["return"]),
+                     pct(values[p]["return"] - share), f"{blocked}건"])
+    top = table(["설정", "가장 많이 번 거래", "손익", "수익률에서 차지한 몫", "전체 누적수익률", "그 한 건을 뺀 수익률", "계좌 위험 한도로 못 산 신호"], tops)
     changes = table(["설정", "기간", "새로 산 거래", "사지 않은 거래", "매도일이 다른 거래", "수량만 다른 거래", "다른 거래 합계"],
                     [[name, f"{first[:4]}~2024", *row, sum(row)] for name in SETTINGS for first in (START, start)
                      for row in [trade_changes(base, results[name], first)]])
@@ -227,6 +243,13 @@ def build() -> str:
 ### 반년별 수익률
 
 {halves}
+
+### 수익이 몇 건에서 나왔나 (참고, 채택 기준 아님)
+
+{top}
+
+- 4-가 기준은 상위 3건을 뺀 뒤 기준안보다 덜 잃었는지만 본다. 0%보다 높아야 한다는 조건은 없다.
+- 보유 종목의 위험은 '지금 주가 − 손절선'으로 세고 손절선은 오르지 않는다. 그래서 크게 오른 종목을 들고 있으면 계좌 위험 한도가 차서 다른 종목을 못 산다. 마지막 열이 2023~2024년에 그렇게 막힌 신호 수다. 계좌 성적에는 이 영향도 들어 있다.
 
 ## 2. 반년별 신규 매수 수
 
