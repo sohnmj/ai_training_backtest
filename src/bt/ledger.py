@@ -204,7 +204,7 @@ class Account:
                 self.skip(i, j, f"earnings_{status}")
             elif score < self.params.cut - TOLERANCE:
                 self.skip(i, j, "cut")
-            elif self.too_close(i, j, [k for k in self.held if k != j]):
+            elif j not in self.held and self.too_close(i, j, list(self.held)):  # 증액은 상관을 보지 않는다 (계획 ③)
                 self.skip(i, j, "holding_corr")
             else:
                 passed[j] = score

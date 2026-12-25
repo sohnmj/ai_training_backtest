@@ -296,6 +296,56 @@ def test_correlation_unknown_is_excluded():
     assert reasons(result) == {"B0": "candidate_corr", "C0": "candidate_corr"}
 
 
+def held_pair(shock=1.05, frozen=False):
+    """T+1일에 상관이 낮은 A0와 B0를 조금 산 뒤, 새 신호가 나는 날에는 상관이 높거나(공통 급변) 계산할 수 없다(A0가 멈춤)."""
+    panel = noisy_panel(["A0", "B0", "C0"])
+    panel.turnover[:] = 1e9  # 첫 매수는 50만 원까지
+    if frozen:
+        i = T + 65
+        flat = panel.close["A0"].iloc[T + 2]
+        put(panel, slice(T + 3, None), "A0", open=flat, close=flat, raw_close=flat)
+    else:
+        i = T + 3
+        for table in (panel.close, panel.raw_close):
+            table.iloc[i:] *= shock
+        panel.open.iloc[i + 1 :] *= shock
+    return panel, [(T, "A0", "20"), (T, "B0", "20"), (i, "B0", "20"), (i, "C0", "20")], i
+
+
+@pytest.mark.parametrize("frozen", [False, True])
+def test_add_ignores_correlation_but_new_candidate_does_not(frozen):
+    panel, signal, i = held_pair(frozen=frozen)
+    pair = panel.close[["A0", "B0"]].pct_change().iloc[i - 59 : i + 1]
+    corr = np.nan if pair.A0.std() < 1e-9 else pair.corr().iloc[0, 1]
+    assert np.isnan(corr) if frozen else corr > 0.7
+    result = go(make_market(panel, signal), last=i + 1)
+    assert list(zip(result.orders.code, result.orders["add"], result.orders.status)) == [
+        ("A0", False, "filled"), ("B0", False, "filled"), ("B0", True, "filled")]
+    assert reasons(result) == {"C0": "holding_corr"}
+    assert result.violations == 0
+
+
+@pytest.mark.parametrize("reason, shock, params, rules", [
+    ("name", 1.05, BASELINE, {**RULES, "name_limit": 0.005}),
+    ("loss", 0.96, BASELINE, RULES),
+    ("account", 1.05, replace(BASELINE, account_risk=0.0006), RULES),
+])
+def test_correlated_add_respects_other_limits(reason, shock, params, rules):
+    panel, signal, i = held_pair(shock)
+    result = go(make_market(panel, signal), last=i + 1, params=params, rules=rules)
+    assert ordered(result) == ["A0", "B0"]
+    assert reasons(result) == {"B0": reason, "C0": "holding_corr"}
+
+
+def test_new_candidate_is_compared_with_holding_waiting_to_be_sold():
+    panel = noisy_panel(["A0", "B0"])
+    for table in (panel.close, panel.raw_close):
+        table.iloc[T + 3 :] *= 0.9  # A0는 손절되고 두 종목의 상관은 높아진다
+    result = go(make_market(panel, [(T, "A0", "20"), (T + 3, "B0", "20")]))
+    assert result.trades.exit_date.iloc[0] == day(panel, T + 4)
+    assert reasons(result) == {"B0": "holding_corr"}
+
+
 def test_unsized_candidate_does_not_block_others():
     panel = noisy_panel(["A0", "B0"])
     correlated(panel, "A0", "B0", 0.9)
