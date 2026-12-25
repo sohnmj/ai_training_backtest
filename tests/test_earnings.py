@@ -220,9 +220,22 @@ def test_missing_document_is_unknown_and_counted(data):
     pairs = [("A0", D("2024-04-22")), ("B0", D("2024-04-22")), ("C0", D("2024-04-22")), ("C0", D("2023-04-21"))]
     collect_notices(pairs)
     assert ask(load_calendar(DAYS), "2024-04-23") == "unknown"
-    table = notice_coverage(pairs)
-    assert table.loc[2024].to_dict() == {"신호": 3, "예고 없음": 1, "읽음": 1, "못 읽음": 1}
-    assert table.loc[2023].to_dict() == {"신호": 1, "예고 없음": 1, "읽음": 0, "못 읽음": 0}
+    table = notice_coverage(pairs, load_calendar(DAYS))
+    assert table.loc[2024].to_dict() == {"신호": 3, "남은 예고 없음": 1, "남은 예고 있음": 1, "못 읽음": 1}
+    assert table.loc[2023].to_dict() == {"신호": 1, "남은 예고 없음": 1, "남은 예고 있음": 0, "못 읽음": 0}
+
+
+@pytest.mark.parametrize("due, end, released, column", [
+    ("2024-05-07", "2024-03-31", None, "남은 예고 있음"),
+    ("2024-05-07", "2024-03-31", "2024-05-03", "남은 예고 있음"),   # 판단일 당일 접수는 아직 모른다
+    ("2024-05-07", "2024-03-31", "2024-05-02", "남은 예고 없음"),   # 이미 발표한 분기의 예고
+    ("NaT", "NaT", "2024-05-02", "못 읽음"),
+    ("NaT", "2024-03-31", "2024-05-02", "못 읽음"),               # 발표가 끝난 분기여도 못 읽은 예고는 드러낸다
+])
+def test_notice_coverage_counts_only_pending_notices(due, end, released, column):
+    cal = calendar([notice(due=due, end=end)], [release(released)] if released else [])
+    row = notice_coverage([("A0", D("2024-05-03"))], cal).loc[2024]
+    assert row[row > 0].index.tolist() == ["신호", column]
 
 
 def test_second_collection_keeps_earlier_rows(data):

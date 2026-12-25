@@ -42,20 +42,29 @@ class EarningsCalendar:
         self.releases = dict(tuple(releases.groupby("code")))
         self.no_release = releases.iloc[:0]
 
+    def released(self, code, decision) -> pd.DataFrame:
+        """decision 전날까지 접수된 발표."""
+        found = self.releases.get(code, self.no_release)
+        return found[found.date < decision]
+
+    def pending(self, code, decision):
+        """decision 전날까지 접수된 마지막 예고. 그 분기를 이미 발표했거나 예고가 없으면 None."""
+        notice = newest_notice(self.notices, code, decision)
+        if notice is None or (self.released(code, decision).end >= notice.end).any():
+            return None
+        return notice
+
     def status(self, code, decision, order) -> str:
         """decision 전날까지 접수된 공시로 order에 매수해도 되는지: ok, blocked, unknown."""
-        notice = newest_notice(self.notices, code, decision)
+        notice = self.pending(code, decision)
         if notice is None:
-            return "ok"
-        released = self.releases.get(code, self.no_release)
-        released = released[released.date < decision]
-        if (released.end >= notice.end).any():
             return "ok"
         if pd.isna(notice.due):
             return "unknown"
         left = self.days.searchsorted(notice.due) - self.days.searchsorted(order)
         if left > BLOCK_DAYS:
             return "ok"
+        released = self.released(code, decision)
         if order > notice.due and (released.end.isna() & (released.date > notice.end)).any():
             return "unknown"
         return "blocked"
@@ -164,16 +173,18 @@ def load_calendar(days) -> EarningsCalendar:
     return EarningsCalendar(days, notices.merge(read, on="rcept_no", how="left"), releases[["code", "date", "end"]])
 
 
-def notice_coverage(pairs) -> pd.DataFrame:
-    """판단 연도별 신호 수와, 그때 유효한 예고의 예정일을 읽었는지."""
-    notices = dict(tuple(lists()[0].groupby("code")))
-    due = pd.read_parquet(ROOT / "data" / "earnings.parquet").set_index("rcept_no").due
+def notice_coverage(pairs, calendar) -> pd.DataFrame:
+    """판단 연도별 신호 수와, 판단일에 아직 발표하지 않은 분기의 예고가 있는지. 셋 중 하나에만 센다.
+
+    마지막 예고의 분기나 예정일을 읽지 못했으면 발표가 끝났는지와 상관없이 못 읽음이다.
+    """
     rows = []
     for code, day in pairs:
-        notice = newest_notice(notices, code, day)
-        blank = notice is not None and pd.isna(due.get(notice.rcept_no))
-        rows.append((day.year, True, notice is None, notice is not None and not blank, blank))
-    return pd.DataFrame(rows, columns=["연도", "신호", "예고 없음", "읽음", "못 읽음"]).groupby("연도").sum().astype(int)
+        newest = newest_notice(calendar.notices, code, day)
+        unread = newest is not None and (pd.isna(newest.end) or pd.isna(newest.due))
+        pending = not unread and calendar.pending(code, day) is not None
+        rows.append((day.year, True, not unread and not pending, pending, unread))
+    return pd.DataFrame(rows, columns=["연도", "신호", "남은 예고 없음", "남은 예고 있음", "못 읽음"]).groupby("연도").sum().astype(int)
 
 
 def signal_pairs(panel) -> list[tuple[str, pd.Timestamp]]:
@@ -185,13 +196,14 @@ def signal_pairs(panel) -> list[tuple[str, pd.Timestamp]]:
 
 
 def main() -> None:
-    pairs = signal_pairs(load_panel())
+    panel = load_panel()
+    pairs = signal_pairs(panel)
     try:
         collect_notices(pairs)
     except DailyLimit as error:
         print(f"{error}. 내일 다시 실행하면 이어받습니다", flush=True)
         raise SystemExit(2)
-    print(notice_coverage(pairs).to_string())
+    print(notice_coverage(pairs, load_calendar(panel.close.index)).to_string())
 
 
 if __name__ == "__main__":

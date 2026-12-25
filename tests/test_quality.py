@@ -76,21 +76,23 @@ def test_finance_rates_show_joined_and_complete_side_by_side():
     assert row["지표 완비 최저일"] == pytest.approx(1 / 4)
 
 
-@pytest.mark.parametrize("releases, late", [
-    ([("2024-05-07", "2024-03-31")], 0),                                # 주문일 4거래일 뒤
-    ([("2024-05-03", "2024-03-31")], 1),                                # 3거래일 뒤
-    ([("2024-04-30", "2024-03-31")], 1),                                # 주문일 당일
-    ([("2024-04-29", "2024-03-31")], 0),                                # 판단일
-    ([("2024-04-20", "2024-03-31"), ("2024-05-02", "2024-03-31")], 0),  # 이미 발표한 분기의 보고서
-    ([("2024-04-20", None), ("2024-05-02", "2024-03-31")], 0),          # 기간을 읽지 않은 잠정실적
-    ([("2024-05-02", None)], 1),
+@pytest.mark.parametrize("releases, late, guessed", [
+    ([("2024-05-07", "2024-03-31")], 0, 0),                                # 주문일 4거래일 뒤
+    ([("2024-05-03", "2024-03-31")], 1, 0),                                # 3거래일 뒤
+    ([("2024-04-30", "2024-03-31")], 1, 0),                                # 주문일 당일
+    ([("2024-04-29", "2024-03-31")], 0, 0),                                # 판단일
+    ([("2024-04-20", "2024-03-31"), ("2024-05-02", "2024-03-31")], 0, 0),  # 이미 발표한 분기의 보고서
+    ([("2024-04-20", None), ("2024-05-02", "2024-03-31")], 0, 0),          # 기간을 읽지 않은 잠정실적
+    ([("2024-05-02", None)], 1, 1),
+    ([("2024-05-02", None), ("2024-05-02", "2024-03-31")], 1, 0),          # 같은 날 정기보고서로 분기를 안다
+    ([("2024-05-02", None), ("2024-05-03", "2024-03-31")], 1, 1),          # 처음 나온 것이 어림이다
 ])
-def test_late_releases_counts_first_announcement_near_the_order(releases, late):
+def test_late_releases_counts_first_announcement_near_the_order(releases, late, guessed):
     days = pd.bdate_range("2024-01-01", "2024-06-28").drop("2024-05-01")
     notices = pd.DataFrame(columns=["code", "rcept_no", "date", "end", "due"])
     releases = pd.DataFrame([("A0", pd.Timestamp(date), pd.Timestamp(end)) for date, end in releases], columns=["code", "date", "end"])
     pairs = [("A0", pd.Timestamp("2024-04-29")), ("B0", pd.Timestamp("2024-04-29"))]
-    assert late_releases(pairs, EarningsCalendar(days, notices, releases)) == (2, late)
+    assert late_releases(pairs, EarningsCalendar(days, notices, releases)) == (2, late, guessed)
 
 
 def test_late_releases_skips_blocked_signals():
@@ -98,7 +100,7 @@ def test_late_releases_skips_blocked_signals():
     end, date = pd.Timestamp("2024-03-31"), pd.Timestamp("2024-05-02")
     notices = pd.DataFrame({"code": ["A0"], "rcept_no": ["1"], "date": [pd.Timestamp("2024-04-15")], "end": [end], "due": [date]})
     releases = pd.DataFrame({"code": ["A0"], "date": [date], "end": [end]})
-    assert late_releases([("A0", pd.Timestamp("2024-04-29"))], EarningsCalendar(days, notices, releases)) == (0, 0)
+    assert late_releases([("A0", pd.Timestamp("2024-04-29"))], EarningsCalendar(days, notices, releases)) == (0, 0, 0)
 
 
 def test_missed_corrections_counts_uncollected_annual_reports():

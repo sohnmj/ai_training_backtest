@@ -2,7 +2,7 @@
 import numpy as np
 import pandas as pd
 
-from bt.collect_dart import AUDIT_YEARS
+from bt.collect_dart import AUDIT_YEARS, MIN_MARCAP, MIN_TURNOVER
 from bt.config import BASELINE, ROOT, load_rules
 from bt.earnings import BLOCK_DAYS, load_calendar, notice_coverage, signal_pairs
 from bt.finance import FINANCE, as_of
@@ -69,22 +69,26 @@ def finance_rates(panel, finance, failed) -> pd.DataFrame:
     return pd.DataFrame(out)
 
 
-def late_releases(pairs, calendar) -> tuple[int, int]:
-    """(실적 일정을 통과한 신호 수, 그중 주문일부터 3거래일 안에 새 분기 실적이 처음 나온 수)."""
+def late_releases(pairs, calendar) -> tuple[int, int, int]:
+    """(실적 일정을 통과한 신호 수, 그중 주문일 당일부터 3거래일 뒤까지 새 분기 실적이 처음 접수된 수,
+    그중 분기를 읽지 않고 어림한 접수만 있는 수)."""
     first = {}
     for code, x in calendar.releases.items():
         # 원문을 읽지 않은 잠정실적은 접수일 직전 분기의 실적으로 본다
-        first[code] = x.date.groupby(x.end.fillna(x.date - pd.offsets.QuarterEnd())).min()
-    passed = late = 0
+        x = x.assign(guess=x.end.isna(), end=x.end.fillna(x.date - pd.offsets.QuarterEnd()))
+        first[code] = x.sort_values(["date", "guess"]).drop_duplicates("end")
+    passed = late = guessed = 0
     for code, day in pairs:
         i = calendar.days.searchsorted(day, side="right")
         if calendar.status(code, day, calendar.days[i]) != "ok":
             continue
         passed += 1
         if code in first:
-            left = calendar.days.searchsorted(first[code]) - i
-            late += bool(((left >= 0) & (left <= BLOCK_DAYS)).any())
-    return passed, late
+            left = calendar.days.searchsorted(first[code].date) - i
+            near = first[code].guess[(left >= 0) & (left <= BLOCK_DAYS)]
+            late += len(near) > 0
+            guessed += len(near) > 0 and bool(near.all())
+    return passed, late, guessed
 
 
 def missed_corrections(filings, audit, codes) -> pd.Series:
@@ -186,9 +190,9 @@ def report(panel, fin, audit, company, mismatch, filings, pairs) -> str:
         f"  - {code} {names[code]}: KOSPI 자료 {panel.raw_close[code].first_valid_index():%Y-%m-%d}부터, "
         + (f"일봉 조건 충족 {valid.index[valid[code]][0]:%Y-%m-%d}" if valid[code].any() else f"아직 {min_bars}개 미만") for code in FROM_KOSDAQ)
     prices = "\n".join(f"  - {r.code} {r.name}: {r.rows}일 ({r.first} ~ {r.last})" for r in mismatch.itertuples(index=False))
-    notices = notice_coverage(pairs)
-    notices.insert(1, "예고 있음", notices["신호"] - notices.pop("예고 없음"))
-    passed, late = late_releases(pairs, load_calendar(panel.close.index))
+    calendar = load_calendar(panel.close.index)
+    notices = notice_coverage(pairs, calendar)
+    passed, late, guessed = late_releases(pairs, calendar)
     missed = missed_corrections(filings, audit, company.code)
     limits = "\n".join(f"- {x}" for x in LIMITS)
     return f"""# 자료 품질
@@ -206,15 +210,19 @@ def report(panel, fin, audit, company, mismatch, filings, pairs) -> str:
 
 ## 재무자료 확보율
 
-"결합"은 쓸 수 있는 보고서에 점수 지표가 하나라도 있는 비율이고, "지표 완비"는 점수에 필요한 8개 지표가 모두 있는 비율이다. 평균은 그해 종목·날짜 전체로 계산하고, 최저일은 하루 비율이 가장 낮은 날의 값이다.
+분모는 "기준 통과" 종목·날짜다. "결합"은 쓸 수 있는 보고서에 점수용 재무 지표가 하나라도 있는 비율이고, "지표 완비"는 8개가 모두 있는 비율이다. 8개는 재무 비율 7개와 순이익이며, 순이익은 아래 지표별 결측률 표에 earnings_yield로 적었다. 평균은 그해 종목·날짜 전체로 계산하고, 최저일은 하루 비율이 가장 낮은 날의 값이다.
 
 {markdown(complete, complete.columns)}
 
 ## 실적 예고
 
-시가총액 2,000억 원, 거래대금, 업종 조건을 통과한 기술적 신호가 대상이다. 재무·감사 자격은 보지 않는다. "읽음"은 판단일에 유효한 예고에서 예정일을 읽은 신호다.
+대상은 시가총액 {MIN_MARCAP / 1e8:,.0f}억 원 이상, 20일 평균 거래대금 {MIN_TURNOVER / 1e8:,.0f}억 원 이상, 금융 업종 제외 조건을 통과한 기술적 신호다. 재무·감사 자격은 보지 않았다.
 
 {markdown(notices)}
+
+- 남은 예고 있음: 판단일 전날까지 접수된 마지막 예고가 있고, 그 예고의 분기 실적이 판단일 전날까지 접수되지 않은 신호다.
+- 남은 예고 없음: 예고가 없었거나 예고한 분기를 이미 발표한 신호다. 정상이며 자료 누락이 아니다.
+- 못 읽음: 마지막 예고의 분기나 예정일을 읽지 못한 신호다. 이것만 수집 실패다.
 
 ## 재무자료가 빠진 이유
 
@@ -248,7 +256,7 @@ def report(panel, fin, audit, company, mismatch, filings, pairs) -> str:
 
 {limits}
 - 사업보고서의 중간 정정본 {missed.sum()}건({", ".join(f"{k} {n}건" for k, n in missed.items())}, {AUDIT_YEARS[0]}~{AUDIT_YEARS[-1]}년)은 감사의견을 모으지 않았다. 마지막 정정본이 접수될 때까지 이전 접수분의 의견을 쓴다.
-- 예고 없이 실적을 발표하는 회사가 많다. 실적 일정을 통과한 신호 {passed:,}건 중 {late:,}건은 주문일부터 {BLOCK_DAYS}거래일 안에 새 분기 실적이 처음 나왔다. 원문을 읽지 않은 잠정실적은 접수일 직전 분기의 실적으로 보고 센 어림값이며, 월간 실적이 섞일 수 있다.
+- 실적 일정 판정은 예고가 없는 발표를 막지 못한다. 시가총액 {MIN_MARCAP / 1e8:,.0f}억 원 이상 기준이며 재무·감사 자격을 보지 않은 신호("실적 예고" 절과 같은 대상) 중 실적 일정을 통과한 것은 {passed:,}건이다. 이 가운데 {late:,}건은 주문일 당일부터 {BLOCK_DAYS}거래일 뒤까지 새 분기 실적(잠정실적 또는 정기보고서)이 처음 접수됐다. {late:,}건 중 {guessed:,}건은 잠정실적 원문을 읽지 않아 접수일 직전 분기의 실적으로 어림했으며, 월간 실적이 섞였을 수 있다.
 - KOSDAQ에서 옮겨 온 종목은 KOSPI 일봉이 {min_bars}개 쌓인 뒤에야 자격이 생긴다.
 {moved}
 - 수정주가가 대조용 네이버 일봉과 1% 넘게 다른 종목이 {len(mismatch)}개 있다.
