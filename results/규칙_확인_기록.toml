@@ -1,0 +1,12 @@
+recorded_at = "2026-12-26T02:00:21+0900"
+commit = "a4c23cd4521fa2422170b90230ffdc1abe02183d"
+
+[params]
+weights = [40, 30, 30]
+cut = 60
+min_marcap = 300000000000.0
+account_risk = 0.025
+roundtrip_cost = 0.0033
+far_stop = true
+limit_up = true
+ma60_twice = true
