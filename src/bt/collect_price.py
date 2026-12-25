@@ -68,23 +68,44 @@ def targets(krx: pd.DataFrame) -> pd.DataFrame:
     return stocks[stocks.marcap >= MIN_MARCAP]
 
 
+def last_day(days: pd.Series) -> pd.Timestamp:
+    # 오늘 자료는 미완성일 수 있어 버린다
+    return min(days.max(), today() - pd.Timedelta(days=1))
+
+
+def collect_index() -> None:
+    """krx.parquet의 거래일과 정확히 같은 KOSPI 종가."""
+    data = ROOT / "data"
+    days = pd.DatetimeIndex(pd.read_parquet(data / "krx.parquet", columns=["date"]).date.unique()).sort_values()
+    end = last_day(days)
+    days = days[days <= end]
+    frames, missing = [], []
+    for year in days.year.unique():
+        path = data / "raw" / "kospi" / f"{end:%Y%m%d}" / f"{year}.csv"
+        frame = pd.read_csv(io.BytesIO(cached(path, lambda: download_index(year))), encoding="utf-8-sig",
+                            usecols=["Date", "Close"], parse_dates=["Date"]).dropna()
+        absent = days[days.year == year].difference(frame.Date)
+        if len(absent):
+            path.unlink()  # 늦게 갱신된 응답은 남기지 않고 다음에 다시 받는다
+            missing.extend(absent.strftime("%Y-%m-%d"))
+        frames.append(frame)
+    if missing:
+        raise RuntimeError(f"KOSPI 지수가 없는 거래일 {len(missing)}일: {', '.join(missing)}")
+    index = pd.concat(frames)
+    index.columns = ["date", "close"]
+    index = index[index.date.isin(days)].astype({"close": float}).sort_values("date")
+    index.to_parquet(data / "kospi.parquet", index=False)
+
+
 def collect() -> None:
+    """대조용 네이버 일봉."""
     data = ROOT / "data"
     krx = pd.read_parquet(data / "krx.parquet", columns=["date", "code", "marcap"])
     stocks = targets(krx)
     start = krx.date.min()
-    # 오늘 일봉은 미완성일 수 있어 버린다
-    end = min(krx.date.max(), today() - pd.Timedelta(days=1))
+    end = last_day(krx.date)
     # 수정주가는 나중에 달라질 수 있어 수집 종료일별로 저장한다
     key = end.strftime("%Y%m%d")
-
-    index = pd.concat(
-        pd.read_csv(io.BytesIO(cached(data / "raw" / "kospi" / key / f"{year}.csv", lambda: download_index(year))),
-                    encoding="utf-8-sig", usecols=["Date", "Close"], parse_dates=["Date"])
-        for year in range(2020, end.year + 1))
-    index.columns = ["date", "close"]
-    index = index[index.date <= end].astype({"close": float}).sort_values("date")
-    index.to_parquet(data / "kospi.parquet", index=False)
 
     frames, empty = [], []
     for i, code in enumerate(stocks.index, 1):
@@ -144,17 +165,29 @@ def adjust(raw: pd.DataFrame) -> pd.DataFrame:
     return df[COLUMNS]
 
 
-def build_bars() -> None:
+def check_gaps(raw: pd.DataFrame, days) -> None:
+    """빠진 거래일 뒤의 비율은 오래된 종가로 계산되므로 멈춘다."""
+    ordered = raw.sort_values(["code", "date"])
+    position = ordered.date.map({day: i for i, day in enumerate(days)})
+    back = ordered[position.groupby(ordered.code).diff() > 1]
+    if len(back):
+        listed = ", ".join(f"{r.code} {r.date:%Y-%m-%d}" for r in back.itertuples())
+        raise ValueError(f"거래일이 빈 뒤 다시 나온 종목: {listed}")
+
+
+def build_bars() -> pd.DataFrame:
+    """bars.parquet를 만들고 조정 내역(date, code, ratio)을 돌려준다."""
     data = ROOT / "data"
     krx = pd.read_parquet(data / "krx.parquet", columns=["date", "code", "marcap"])
-    raw = read_quotes(sorted(krx.date.unique()), set(targets(krx).index))
+    days = sorted(krx.date.unique())
+    raw = read_quotes(days, set(targets(krx).index))
+    check_gaps(raw, days)
     bars = adjust(raw)
     bars.to_parquet(data / "bars.parquet", index=False)
     events = raw[["date", "code"]].assign(ratio=event_ratios(raw))
     events = events[events.ratio != 1]
     print(f"수정 일봉 {len(bars)}행 {bars.code.nunique()}종목, 조정 {len(events)}건")
-    if (data / "naver_bars.parquet").exists():
-        compare(events)
+    return events
 
 
 def compare(events: pd.DataFrame) -> None:
@@ -175,6 +208,13 @@ def compare(events: pd.DataFrame) -> None:
     print(f"대조 {len(both)}행, 1% 초과 {len(off)}행 {len(out)}종목 {list(out.code)}")
 
 
-if __name__ == "__main__":
+def main() -> None:
+    # 네이버가 실패해도 거래소 일봉과 지수는 만들어지도록 마지막에 받는다
+    collect_index()
+    events = build_bars()
     collect()
-    build_bars()
+    compare(events)
+
+
+if __name__ == "__main__":
+    main()

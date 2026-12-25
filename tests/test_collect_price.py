@@ -29,7 +29,10 @@ def test_parses_columns_and_types():
     assert df.iloc[0, 2:].tolist() == [100, 110, 90, 105, 1000]
 
 
-def setup(tmp_path, monkeypatch, bodies, today="2022-01-07"):
+INDEX_DAYS = ("01-03", "01-04", "01-05", "01-06", "01-07")
+
+
+def setup(tmp_path, monkeypatch, bodies, today="2022-01-07", index_days=INDEX_DAYS):
     """krx는 2022-01-04~06, 종목 000010(시총 충분), 000020(일봉 없음), 000030(시총 미달)."""
     (tmp_path / "data").mkdir()
     days = pd.to_datetime(["2022-01-04", "2022-01-05", "2022-01-06"])
@@ -44,7 +47,7 @@ def setup(tmp_path, monkeypatch, bodies, today="2022-01-07"):
         asked.append(url)
         if "year_ks11" in url:
             year = url[-8:-4]
-            return f"\ufeffDate,Close,UpDown\n{year}-01-04,2989.24,1\n{year}-01-07,2954.89,2\n".encode()
+            return ("\ufeffDate,Close,UpDown\n" + "".join(f"{year}-{d},2989.24,1\n" for d in index_days)).encode()
         return bodies[url.split("symbol=")[1].split("&")[0]]
 
     monkeypatch.setattr(collect_price, "ROOT", tmp_path)
@@ -68,10 +71,33 @@ def test_collect_targets_trims_and_records_missing(tmp_path, monkeypatch):
     assert (data / "no_bars.txt").read_text().split() == ["000020"]
     # 빈 응답은 저장하지 않는다
     assert [p.name for p in (data / "raw" / "price" / "20220106").iterdir()] == ["000010.xml"]
-    kospi = pd.read_parquet(data / "kospi.parquet")
+
+
+def test_index_has_exactly_krx_days(tmp_path, monkeypatch):
+    asked = setup(tmp_path, monkeypatch, {})
+    collect_price.collect_index()
+    kospi = pd.read_parquet(tmp_path / "data" / "kospi.parquet")
     assert list(kospi.columns) == ["date", "close"] and kospi.close.dtype == float
-    assert kospi.date.iloc[0] == pd.Timestamp("2020-01-04")
-    assert kospi.date.iloc[-1] == pd.Timestamp("2022-01-04")  # 01-07은 잘린다
+    assert list(kospi.date) == list(pd.to_datetime(["2022-01-04", "2022-01-05", "2022-01-06"]))
+    assert len(asked) == 1 and "year_ks11/2022" in asked[0]  # 네이버는 부르지 않는다
+
+
+def test_missing_index_day_is_named_and_not_cached(tmp_path, monkeypatch):
+    setup(tmp_path, monkeypatch, {}, index_days=("01-04",))
+    with pytest.raises(RuntimeError, match="2022-01-05, 2022-01-06"):
+        collect_price.collect_index()
+    assert not list((tmp_path / "data" / "raw").rglob("*.csv"))
+    assert not (tmp_path / "data" / "kospi.parquet").exists()
+
+
+def test_naver_failure_does_not_block_krx_bars_and_index(tmp_path, monkeypatch):
+    setup(tmp_path, monkeypatch, {"000010": b"", "000020": b""})
+    for day in ("20220104", "20220105", "20220106"):
+        krx_day(tmp_path, day, [("000010", "10", "10", "10", "10", "0", "1")])
+    with pytest.raises(RuntimeError):
+        collect_price.main()
+    assert len(pd.read_parquet(tmp_path / "data" / "bars.parquet")) == 3
+    assert len(pd.read_parquet(tmp_path / "data" / "kospi.parquet")) == 3
 
 
 def test_collect_drops_today_and_keys_cache_by_end(tmp_path, monkeypatch):
@@ -184,3 +210,17 @@ def test_compare_records_mismatch(tmp_path, monkeypatch):
     out = pd.read_csv(data / "price_mismatch.csv", dtype={"code": str})
     assert out.to_dict("records") == [{"code": "000010", "name": "가", "first": "2026-09-09",
                                        "last": "2026-09-09", "rows": 1, "events": "2026-09-10:0.5"}]
+
+
+def test_build_bars_rejects_code_that_returns_after_gap(tmp_path, monkeypatch):
+    row = ("10", "10", "10", "10", "0", "1")
+    krx_day(tmp_path, "20220103", [("000010", *row), ("000030", *row)])
+    krx_day(tmp_path, "20220104", [("000030", *row)])
+    krx_day(tmp_path, "20220105", [("000010", *row), ("000030", *row)])
+    pd.DataFrame([(pd.Timestamp(d), c, 200_000_000_000) for d in ("2022-01-03", "2022-01-04", "2022-01-05")
+                  for c in ("000010", "000030") if (d, c) != ("2022-01-04", "000010")],
+                 columns=["date", "code", "marcap"]).to_parquet(tmp_path / "data" / "krx.parquet")
+    monkeypatch.setattr(collect_price, "ROOT", tmp_path)
+    with pytest.raises(ValueError, match="000010 2022-01-05"):
+        collect_price.build_bars()
+    assert not (tmp_path / "data" / "bars.parquet").exists()
