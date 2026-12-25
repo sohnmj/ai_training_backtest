@@ -25,13 +25,13 @@ def _send(request, timeout):
         return response.read()
 
 
-def request(url, data=None, headers=None, check=lambda body: None) -> bytes:
+def request(url, data=None, headers=None, check=lambda body: None, gap=1.0) -> bytes:
     """check가 ValueError를 내면 잘못된 응답으로 보고 다시 시도한다."""
     global _last
     for wait in (*BACKOFF, None):
-        gap = 1.0 - (time.monotonic() - _last)
-        if gap > 0:
-            time.sleep(gap)
+        left = gap - (time.monotonic() - _last)
+        if left > 0:
+            time.sleep(left)
         try:
             _last = time.monotonic()
             body = _send(urllib.request.Request(url, data, headers or {}), 60)
