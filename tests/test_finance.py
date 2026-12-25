@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from bt.finance import as_of, build
+from bt.finance import as_of, build, figures, fill
 
 NAMES = {1: "분기보고서 ({}.03)", 2: "반기보고서 ({}.06)", 3: "분기보고서 ({}.09)", 4: "사업보고서 ({}.12)"}
 FLOW = {"sales": ("IS", "ifrs-full_Revenue"), "op": ("IS", "dart_OperatingIncomeLoss"), "ni": ("IS", "ifrs-full_ProfitLoss"),
@@ -365,3 +365,85 @@ def test_row_without_any_value_is_not_made():
     # 하나라도 있으면 남긴다
     fin = table({(2024, 1): report(NOS[2024, 1], **blank | {"debt": (50, 50), "equity": (150, 150)})})
     assert picked(fin, "2024-05-16") == "2024-03"
+
+
+def named(*lines):
+    """(재무제표, 이름, 당기)만 있는 사업보고서. 표준계정이 있으면 이름 앞에 '계정|'을 붙인다."""
+    rows = []
+    for sheet, name, now in lines:
+        account, _, text = name.rpartition("|")
+        rows.append({"sj_div": sheet, "account_id": account or "-표준계정코드 미사용-", "account_nm": text, "thstrm_amount": now, "frmtrm_amount": "1"})
+    return figures({"fs": "CFS", "rows": rows}, 4)
+
+
+@pytest.mark.parametrize("account, sheet, name", [
+    ("ni", "IS", "연결당기순이익"), ("ni", "CIS", "VIII. 당기순손익"), ("ni", "CIS", "당기순이익(순손실)"), ("ni", "CIS", "분기연결순손실"),
+    ("op", "CIS", "V.영업이익"), ("sales", "IS", "Ⅰ. 매출액"), ("cfo", "CF", "영업활동순현금흐름 합계"), ("cfo", "CF", "영업활동으로부터의 순현금유입"),
+    ("cfo", "CF", "영업활동 순현금흐름유입(유출)"), ("cfo", "CF", "ifrs-full_CashFlowsFromUsedInOperations|I. 영업활동으로인한현금흐름"),
+    ("int_paid", "CF", "3. 이자의 지급"), ("int_paid", "CF", "이자비용 지급액")])
+def test_other_names(account, sheet, name):
+    assert named((sheet, name, "7"))[account][0] == 7
+
+
+@pytest.mark.parametrize("account, sheet, name", [
+    ("ni", "IS", "계속영업연결당기순이익"), ("ni", "IS", "연결중단당기순이익"), ("ni", "IS", "지배기업소유주지분순이익"), ("ni", "CIS", "당기총포괄이익"),
+    ("ni", "IS", "법인세비용차감전순이익"), ("ni", "CF", "당기순이익"), ("op", "IS", "영업외이익"), ("op", "IS", "계속영업이익"), ("sales", "IS", "영업외수익"),
+    ("cfo", "CF", "영업으로부터 창출된 현금흐름"), ("cfo", "CF", "영업활동으로 인한 자산·부채의 변동"), ("int_paid", "CF", "이자의 수취")])
+def test_look_alike_names(account, sheet, name):
+    assert np.isnan(named((sheet, name, "7"))[account][0])
+
+
+def test_standard_account_first_and_conflicts():
+    both = named(("IS", "ifrs-full_ProfitLoss|당기순이익", "7"), ("IS", "당기순이익", "9"))
+    assert both["ni"][0] == 7
+    # 손익계산서와 포괄손익계산서에 같은 값이 있으면 하나로, 한쪽이 빈칸이면 있는 쪽을 쓴다
+    assert named(("IS", "연결당기순이익", "7"), ("CIS", "당기순이익", "7"))["ni"][0] == 7
+    assert named(("IS", "연결당기순이익", ""), ("CIS", "당기순이익", "7"))["ni"][0] == 7
+    assert np.isnan(named(("IS", "연결당기순이익", "7"), ("CIS", "당기순이익", "9"))["ni"][0])
+    # 이자비용은 손익에 적은 값이 현금흐름표의 조정액보다 먼저다
+    expense = named(("CF", "dart_AdjustmentsForInterestExpenses|이자비용", "9"), ("IS", "ifrs-full_InterestExpense|이자비용", "7"))
+    assert expense["int_expense"][0] == 7
+
+
+def test_fill_blank_accounts():
+    rec = report(NOS[2023, 4], ni=("", ""), assets=(0, 200), sales=(100, 100))
+    extra = report(NOS[2023, 4], assets=(240, 200), sales=None, op=None, cfo=None, expense=None, debt=None, equity=None)
+    v = figures(fill(rec, extra), 4)
+    assert v["ni"] == (8, 8) and v["assets"] == (240, 200) and v["sales"] == (100, 100) and v["debt"] == (50, 50)
+
+
+def test_prior_year_sum_with_mixed_bases():
+    # 2024년 1분기의 전년 합계 = 2023년 보고서의 2022년 연간 + 올해 보고서의 전년 1분기 - 작년 1분기 보고서의 2022년 1분기
+    numbers = {(2022, 1): "20220515000001", (2022, 4): "20230320000001"}
+    listed = [filing(no, *key) for key, no in numbers.items()]
+
+    def first_quarter(own_quarter=100, own_year=100, stated_quarter=100, stated_year=100, account="sales", fs="CFS", extra=(), originals=None, no=numbers[2022, 1]):
+        fin = table({(2022, 1): report(no, fs, **{account: (own_quarter, 100)}), (2022, 4): report(numbers[2022, 4], fs, **{account: (own_year, 100)}),
+                     (2023, 1): report(NOS[2023, 1], **{account: (100, stated_quarter)}),
+                     (2023, 4): report(NOS[2023, 4], **{account: (100, stated_year)})}, [*listed, *extra], originals=originals)
+        return fin[fin.period_end == "2024-03-31"]
+
+    growth = ["rev_growth", "margin_change"]
+    kept = ["op_margin", "roa", "interest_cover", "cash_flow"]
+    assert first_quarter(stated_quarter=95)[growth].notna().all().all()  # 정확히 5%
+    for case in ({"stated_quarter": 94}, {"stated_year": 106}):
+        r = first_quarter(**case)
+        assert r[growth].isna().all().all() and r[kept].notna().all().all()
+    r = first_quarter(own_quarter=10, own_year=10, stated_quarter=9, stated_year=10, account="op")
+    assert r.rev_growth.notna().all() and r.margin_change.isna().all()
+    assert first_quarter(stated_quarter=94, fs="OFS")[growth].notna().all().all()  # 연결과 별도는 견주지 않는다
+    # 2022년 1분기가 7/1에 94로 정정되면 그 뒤로는 기준이 같다
+    late = "20240701000009"
+    r = first_quarter(94, stated_quarter=94, extra=[filing(late, 2022, 1, "[기재정정]")], no=late, originals={(2022, 1): report(numbers[2022, 1])})
+    assert r.usable_after.tolist() == [pd.Timestamp("2024-05-15"), pd.Timestamp("2024-07-01")]
+    assert r.rev_growth.isna().tolist() == [True, False]
+
+
+def test_prior_year_cumulative_above_its_full_year():
+    # 025560 2021년 3분기(억 원). 2019년 보고서는 받지 않았지만 누적 443.3이 연간 276.9보다 크면 기준이 다르다
+    numbers = {(2020, 3): "20201116000001", (2020, 4): "20210318000001", (2021, 3): "20211115000001"}
+    fin = table({key: None for key in NOS} | {
+        (2020, 3): report(numbers[2020, 3], sales=(248.9, 443.3)), (2020, 4): report(numbers[2020, 4], sales=(415.6, 276.9)),
+        (2021, 3): report(numbers[2021, 3], sales=(368.2, 248.9))}, [filing(no, *key) for key, no in numbers.items()])
+    r = row(fin, "2021-09-30")
+    assert np.isnan(r.rev_growth) and np.isnan(r.margin_change) and r.op_margin == pytest.approx(10 / 534.9)

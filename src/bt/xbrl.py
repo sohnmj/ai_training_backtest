@@ -156,9 +156,8 @@ def read(archive, year, q):
     if not {r["sj_div"] for r in rows if r.get("thstrm_add_amount" if q != 4 else "thstrm_amount")} & {"IS", "CIS"}:
         raise Unreadable("요청한 기간의 손익이 없음")
     for name, spec in {**ACCOUNTS, "int_expense": INTEREST["int_expense"]}.items():
-        hit = matches(rows, spec)
-        same_sheet = {tuple(v for k, v in r.items() if k.endswith("amount")) for r in hit if r["sj_div"] == hit[0]["sj_div"]}
-        if len(same_sheet) > 1:
+        hit = [{k: float(v) for k, v in r.items() if k.endswith("amount") and v} for r in matches(rows, spec)]
+        if any(a[k] != b[k] for a in hit for b in hit for k in a.keys() & b.keys()):
             raise Unreadable(f"{name} 줄이 여럿")
     return {"fs": fs, "rcept_no": None, "rows": rows}
 
@@ -202,6 +201,55 @@ def jobs():
                     yield code, year, q, first[key][0], api
 
 
+def lacking(values):
+    """API 응답에서 비어 있는 주요 계정. 전기만 빈 것도 합산에 필요해 넣는다. 자산과 부채를 0으로 적은 응답도 빈 것이다."""
+    keys = [k for k in ("sales", "op", "ni", "cfo", "assets", "debt", "equity") if np.isnan(values[k][0])]
+    keys += [k for k in ("sales", "op", "ni", "cfo") if np.isnan(values[k][1]) and k not in keys]
+    keys += [k for k in ("assets", "debt") if values[k][0] == 0]
+    return keys + (list(INTEREST) if all(np.isnan(values[k][0]) for k in INTEREST) else [])
+
+
+def blank_rows(rec, api, q):
+    """API에서 비어 있던 계정의 줄. 둘 다 있는 값이 하나라도 다르면 None."""
+    a, b = figures(api, q), figures(rec, q)
+    empty = lacking(a)
+    if a["fs"] != b["fs"] or any(x != y and not np.isnan(x) and not np.isnan(y) for k in a if k != "fs" and k not in empty for x, y in zip(a[k], b[k])):
+        return None
+    if any(x != y and x and not np.isnan(x) and not np.isnan(y) for k in empty for x, y in zip(a[k], b[k])):
+        return None
+    rows = []
+    for k in empty:
+        if np.isnan(a[k][0]) > np.isnan(b[k][0]) or np.isnan(a[k][1]) > np.isnan(b[k][1]) or a[k][0] == 0 != b[k][0]:
+            rows += [r for r in matches(rec["rows"], {**ACCOUNTS, **INTEREST}[k]) if r not in rows]
+    return rows
+
+
+def collect_blanks() -> None:
+    """API 응답에서 빈 주요 계정을 같은 접수번호의 원본으로 채운다."""
+    files = []
+    for code in target_codes():
+        for year, q in REPORTS:
+            path = raw() / "fin" / f"{code}_{year}_{q}.json"
+            api = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"fs": None}
+            if api["fs"] and lacking(figures(api, q)):
+                files.append((code, year, q, api))
+    reasons = Counter()
+    for code, year, q, api in progress(files, "빈 계정"):
+        path = raw() / "fin_filled" / f"{code}_{year}_{q}.json"
+        if path.exists():
+            continue
+        try:
+            rec = parse(download(api["rcept_no"], q), year, q)
+            rows = blank_rows(rec, api, q) if rec else None
+            reason = "해석 불가" if rec is None else "다른 값이 있음" if rows is None else "채움" if rows else "원본에도 없음"
+        except NoDocument:
+            rows, reason = None, "원본 없음"
+        reasons[reason] += 1
+        saved = {"fs": api["fs"] if rows else None, "rcept_no": api["rcept_no"], "rows": rows or []}
+        cached(path, lambda: json.dumps(saved, ensure_ascii=False).encode())
+    print(dict(reasons))
+
+
 def collect_originals() -> None:
     reasons = Counter()
     for code, year, q, no, api in progress(list(jobs()), "최초 보고서"):
@@ -222,6 +270,7 @@ def collect_originals() -> None:
 def main() -> None:
     try:
         collect_originals()
+        collect_blanks()
     except DailyLimit as error:
         print(f"{error}. 내일 다시 실행하면 이어받습니다", flush=True)
         raise SystemExit(2)

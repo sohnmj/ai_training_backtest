@@ -18,13 +18,13 @@ VALID_DAYS = 180
 FOREIGN = {"008700": (2020, 1), "900140": (2020, 1), "241560": (2023, 4)}
 
 PL, CF, BS = ("IS", "CIS"), ("CF",), ("BS",)
-# (재무제표, 표준계정, 표준계정이 없을 때 쓸 이름)
+# (재무제표, 표준계정, 표준계정이 없을 때 쓸 이름). 이름은 실제 보고서에서 본 것만 적었고 label로 다듬은 뒤 견준다
 ACCOUNTS = {
     "sales": (PL, {"Revenue"}, r"^(매출액|매출|수익\(매출액\)|영업수익)$"),
     "op": (PL, {"OperatingIncomeLoss"}, r"^영업(이익|손실|손익|이익\(손실\)|손실\(이익\))$"),
-    "ni": (PL, {"ProfitLoss"}, r"^(당기|분기|반기)순(이익|손익|손실|이익\(손실\)|손실\(이익\))$"),
+    "ni": (PL, {"ProfitLoss"}, r"^(당기|분기|반기)순(이익|손익|손실|이익\(순?손실\)|손실\(순?이익\))$"),
     "owner_ni": (PL, {"ProfitLossAttributableToOwnersOfParent"}, None),
-    "cfo": (CF, {"CashFlowsFromUsedInOperatingActivities"}, r"^영업활동(으로인한|으로부터의)?(순)?현금흐름$"),
+    "cfo": (CF, {"CashFlowsFromUsedInOperatingActivities"}, r"^영업활동((으로인한|으로부터의)?순?현금흐름|순현금흐름합계|순현금흐름유입\(유출\)|으로부터의순현금유입)$"),
     "assets": (BS, {"Assets"}, r"^자산총계$"),
     "debt": (BS, {"Liabilities"}, r"^부채총계$"),
     "equity": (BS, {"Equity"}, r"^자본총계$"),
@@ -32,7 +32,7 @@ ACCOUNTS = {
 # 이자비용은 회사마다 적는 곳이 다르다. 비용으로 적은 값을 먼저 쓰고, 없으면 실제 낸 이자로 대신한다
 INTEREST = {
     "int_expense": (PL + CF, {"InterestExpense", "AdjustmentsForInterestExpenses", "AdjustmentsForInterestExpense"}, r"^이자비용$"),
-    "int_paid": (CF, {"InterestPaidClassifiedAsOperatingActivities", "InterestPaidClassifiedAsFinancingActivities", "InterestPaidClassifiedAsInvestingActivities"}, r"^이자(의)?(지급|납부)$"),
+    "int_paid": (CF, {"InterestPaidClassifiedAsOperatingActivities", "InterestPaidClassifiedAsFinancingActivities", "InterestPaidClassifiedAsInvestingActivities"}, r"^이자(비용)?의?(지급|납부)액?$"),
 }
 
 
@@ -44,19 +44,27 @@ def number(row, *fields):
     return np.nan
 
 
+def label(row):
+    """빈칸, 앞 번호(VIII. / 1. / (3)), '연결'을 뺀 이름"""
+    name = re.sub(r"\s", "", row["account_nm"])
+    return re.sub(r"^(\(\d+\)|([IVXⅠ-Ⅻ]+|\d+|[가-하])\.)", "", name).replace("연결", "")
+
+
 def matches(rows, spec):
     sheets, ids, name = spec
     pool = [r for r in rows if r["sj_div"] in sheets]
     hit = [r for r in pool if r["account_id"].split("_", 1)[-1] in ids]
     if not hit and name:
-        hit = [r for r in pool if re.match(name, re.sub(r"\s", "", r["account_nm"]))]
-    return hit
+        hit = [r for r in pool if re.match(name, label(r))]
+    return [r for r in hit if r["sj_div"] in PL] or hit
 
 
 def pick(rows, quarter, spec):
-    """(당기 누적, 전기 누적)"""
-    hit = matches(rows, spec)
-    return amounts(hit[0], quarter) if hit else (np.nan, np.nan)
+    """(당기 누적, 전기 누적). 맞는 줄들의 값이 서로 다르면 어느 쪽인지 알 수 없어 결측으로 둔다."""
+    columns = [{x for x in column if not np.isnan(x)} for column in zip(*(amounts(r, quarter) for r in matches(rows, spec)))]
+    if not columns or any(len(column) > 1 for column in columns):
+        return np.nan, np.nan
+    return tuple(column.pop() if column else np.nan for column in columns)
 
 
 def amounts(r, quarter):
@@ -76,9 +84,8 @@ def pick_interest(rows, quarter, spec):
     _, ids, name = spec
     lines = []
     for r in rows:
-        label = re.sub(r"\s", "", r["account_nm"])
-        if (r["sj_div"] == "CF" and (r["account_id"].split("_", 1)[-1] in ids or re.match(name, label))
-                and "수취" not in label and r not in lines):  # 이자수취에 이자지급 계정을 붙인 보고서가 있다
+        if (r["sj_div"] == "CF" and (r["account_id"].split("_", 1)[-1] in ids or re.match(name, label(r)))
+                and "수취" not in label(r) and r not in lines):  # 이자수취에 이자지급 계정을 붙인 보고서가 있다
             lines.append(r)
     pairs = pd.DataFrame([amounts(r, quarter) for r in lines], columns=["now", "before"], dtype=float).abs()
     return tuple(pairs.sum(min_count=1))  # 한 줄만 빈칸이면 0으로 본다
@@ -89,6 +96,18 @@ def figures(rec, quarter):
     rows = rec["rows"]
     return ({k: pick(rows, quarter, spec) for k, spec in ACCOUNTS.items()}
             | {k: pick_interest(rows, quarter, spec) for k, spec in INTEREST.items()} | {"fs": rec["fs"]})
+
+
+def fill(rec, extra):
+    """extra에 있는 계정만 그 줄로 바꾼다."""
+    rows, added = rec["rows"], []
+    for spec in (*ACCOUNTS.values(), *INTEREST.values()):
+        found = matches(extra["rows"], spec)
+        if found:
+            old = matches(rows, spec)
+            rows = [r for r in rows if r not in old]
+            added += [r for r in found if r not in added]
+    return rec | {"rows": rows + added}
 
 
 def ttm(now, full=None, before=None):
@@ -156,6 +175,20 @@ def first_filings(filings):
     return filed, first, fixed
 
 
+def restated(public, year, q, account):
+    """year년 보고서(분기와 연간)에 적힌 전년 값이 전년 보고서와 5% 넘게 다르거나, 전년 누적이 전년 연간보다 큰 매출이면 참."""
+    full, before = public[year, 4], public[year, q]
+    if account == "sales" and before[account][1] > full[account][1]:
+        return True
+    own_full = public.get((year - 1, 4))
+    for k in (4, q):
+        own = public.get((year - 1, k))
+        if (own and own_full and own["fs"] == own_full["fs"] == full["fs"]
+                and abs(public[year, k][account][1] - own[account][0]) * 20 > abs(own_full[account][0])):
+            return True
+    return False
+
+
 def short_year(public, year):
     """사업보고서의 매출이 같은 해 3분기 누적보다 작으면 두 보고서의 기준이 다르다."""
     annual, nine = public.get((year, 4)), public.get((year, 3))
@@ -205,7 +238,7 @@ def build(reports, filings, established, originals={}) -> pd.DataFrame:
             if whole_from > begin:
                 continue
             last_annual = year if q == 4 else year - 1
-            used = {*need, *((y, k) for y in (last_annual, last_annual - 1) for k in (3, 4))} & versions.keys()
+            used = {*need, *((y, k) for y in (last_annual, last_annual - 1) for k in (3, 4)), (year - 2, q)} & versions.keys()
             used = {k for k in used if (k >= FOREIGN.get(code, (9999, 1))) in foreign}
             start = max(versions[k][0][0] for k in need)
             previous = None
@@ -217,7 +250,9 @@ def build(reports, filings, established, originals={}) -> pd.DataFrame:
                 m = metrics(*(public[k] for k in need))
                 if short_year(public, last_annual):
                     m |= {k: np.nan for k in m if k not in ("debt_ratio", "equity")} | {"interest_source": None}
-                if short_year(public, last_annual - 1) or whole_from > begin - pd.DateOffset(years=1):
+                if q != 4 and restated(public, year - 1, q, "op"):
+                    m["margin_change"] = np.nan
+                if q != 4 and restated(public, year - 1, q, "sales") or short_year(public, last_annual - 1) or whole_from > begin - pd.DateOffset(years=1):
                     m |= {"rev_growth": np.nan, "margin_change": np.nan}
                 if foreign == {True}:  # 비율은 맞지만 금액은 원화가 아니다
                     m |= {"net_income": np.nan, "op_income": np.nan, "equity": np.nan}
@@ -241,12 +276,15 @@ def as_of(fin: pd.DataFrame, day: pd.Timestamp) -> pd.DataFrame:
 
 def main() -> None:
     codes = target_codes()
-    reports, originals = ({code: {} for code in codes} for _ in range(2))
-    for folder, result in (("fin", reports), ("fin_original", originals)):
+    reports, originals, blanks = ({code: {} for code in codes} for _ in range(3))
+    for folder, result in (("fin", reports), ("fin_original", originals), ("fin_filled", blanks)):
         for path in (ROOT / "data" / "raw" / "dart" / folder).glob("*.json"):
             code, year, q = path.stem.split("_")
             if code in result:
                 result[code][int(year), int(q)] = json.loads(path.read_text(encoding="utf-8"))
+    for code, found in blanks.items():
+        for key, extra in found.items():
+            reports[code][key] = fill(reports[code][key], extra)
     company = ROOT / "data" / "raw" / "dart" / "company"
     established = {code: pd.Timestamp(json.loads((company / f"{code}.json").read_text(encoding="utf-8"))["est_dt"]) for code in reports}
     fin = build(reports, pd.read_parquet(ROOT / "data" / "filings_A.parquet"), established, originals)

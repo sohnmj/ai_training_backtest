@@ -201,3 +201,38 @@ def test_collect_suspicious_original(workspace, monkeypatch):
     workspace(FIXED[1], FIRST, FIXED)
     xbrl.collect_originals()
     assert workspace.saved()["000001_2023_2.json"]["fs"] is None
+
+
+def blank(no, **changes):
+    """매출만 있고 순이익과 자산이 빈 API 응답"""
+    rec = xbrl.parse(package(), 2023, 2)
+    for r in rec["rows"]:
+        if r["account_id"] in ("ifrs-full_Assets", "ifrs-full_ProfitLoss"):
+            r |= {k: "" for k in r if k.endswith("amount")}
+        r |= changes.get(r["account_id"].split("_")[-1], {})
+    return rec | {"rcept_no": no}
+
+
+def filled(tmp_path):
+    return {p.name: json.loads(p.read_text(encoding="utf-8")) for p in (tmp_path / "data/raw/dart/fin_filled").glob("*")}
+
+
+def test_fill_blanks_from_same_receipt(workspace, monkeypatch, tmp_path):
+    calls = []
+    monkeypatch.setattr(xbrl, "call", lambda path, **params: calls.append(params) or package())
+    workspace(FIXED[1], FIRST, FIXED, api=blank(FIXED[1]))
+    xbrl.collect_blanks()
+    xbrl.collect_blanks()
+    assert calls == [{"rcept_no": FIXED[1], "reprt_code": "11012"}]
+    saved = filled(tmp_path)["000001_2023_2.json"]
+    assert saved["rcept_no"] == FIXED[1]
+    # 비어 있던 계정만 담는다
+    assert sorted(r["account_id"] for r in saved["rows"]) == ["ifrs-full_Assets", "ifrs-full_ProfitLoss"]
+
+
+def test_no_fill_when_complete_or_different(workspace, monkeypatch, tmp_path):
+    monkeypatch.setattr(xbrl, "call", lambda path, **params: package())
+    # 다른 값이 서로 다르면 원본을 믿지 않는다
+    workspace(FIRST[1], FIRST, api=blank(FIRST[1], Revenue={"thstrm_add_amount": "101"}))
+    xbrl.collect_blanks()
+    assert filled(tmp_path)["000001_2023_2.json"]["fs"] is None
