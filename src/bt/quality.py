@@ -4,6 +4,7 @@ import pandas as pd
 
 from bt.collect_dart import AUDIT_YEARS
 from bt.config import BASELINE, ROOT, load_rules
+from bt.earnings import BLOCK_DAYS, load_calendar, notice_coverage, signal_pairs
 from bt.finance import FINANCE, as_of
 from bt.panel import failures, judge, load_audit, load_panel, too_small
 
@@ -28,18 +29,62 @@ def in_scope(panel, failed) -> pd.DataFrame:
     return ok[ok.index.year >= FIRST_YEAR]
 
 
-def has_indicator(now) -> pd.Series:
-    """점수에 쓰는 지표가 하나라도 있는 줄. earnings_yield는 순이익이 있어야 나온다."""
-    return now[["net_income", *FINANCE[:-1]]].notna().any(axis=1)
+def finance_days(panel, fin) -> dict[str, pd.DataFrame]:
+    """날짜×종목 재무 상태. as_of를 하루 한 번만 불러 재무 수치를 모두 여기서 계산한다.
 
-
-def joined_finance(panel, fin) -> pd.DataFrame:
-    """날짜×종목 재무 결합 여부. 지표가 모두 빈 보고서는 결합으로 보지 않는다."""
-    joined = pd.DataFrame(False, index=panel.close.index, columns=panel.close.columns)
-    for day in joined.index[joined.index.year >= FIRST_YEAR]:
+    지표 이름: 값이 있는지(earnings_yield는 순이익이 있어야 나온다). connected: 쓸 수 있는 보고서가 있는지.
+    published: 공개된 보고서가 있는지. waiting: 최신 분기가 공개됐지만 아직 쓸 수 없는지.
+    """
+    days, codes = panel.close.index[panel.close.index.year >= FIRST_YEAR], panel.close.columns
+    fin = fin[fin.code.isin(codes)].assign(earnings_yield=lambda x: x.net_income)
+    periods = fin.groupby(["code", "period_end"], as_index=False).agg(first_pub=("first_pub", "min"), usable=("usable_after", "min"))
+    periods = periods.sort_values("period_end")
+    out = {name: np.zeros((len(days), len(codes)), dtype=bool) for name in (*FINANCE, "connected", "published", "waiting")}
+    for i, day in enumerate(days):
         now = as_of(fin, day)
-        joined.loc[day] = joined.columns.isin(now.code[has_indicator(now)])
-    return joined
+        j = codes.get_indexer(now.code)
+        out["connected"][i, j] = True
+        for name in FINANCE:
+            out[name][i, j] = now[name].notna()
+        newest = periods[periods.first_pub < day].drop_duplicates("code", keep="last")
+        j = codes.get_indexer(newest.code)
+        out["published"][i, j], out["waiting"][i, j] = True, newest.usable >= day
+    return {name: pd.DataFrame(x, index=days, columns=codes) for name, x in out.items()}
+
+
+def joined(finance) -> pd.DataFrame:
+    """지표가 모두 빈 보고서는 결합으로 보지 않는다."""
+    return pd.DataFrame(np.logical_or.reduce([finance[x] for x in FINANCE]), *finance["connected"].axes)
+
+
+def finance_rates(panel, finance, failed) -> pd.DataFrame:
+    """연도별 재무 결합률과, 점수에 필요한 지표가 모두 있는 비율. 최저일은 하루 비율의 최솟값이다."""
+    scope = in_scope(panel, failed)
+    years, total = scope.index.year, scope.sum(axis=1)
+    out = {}
+    for name, combine in (("결합", np.logical_or), ("지표 완비", np.logical_and)):
+        good = (scope & combine.reduce([finance[x] for x in FINANCE])).sum(axis=1)
+        out[f"{name} 평균"] = good.groupby(years).sum() / total.groupby(years).sum()
+        out[f"{name} 최저일"] = (good / total).groupby(years).min()
+    return pd.DataFrame(out)
+
+
+def late_releases(pairs, calendar) -> tuple[int, int]:
+    """(실적 일정을 통과한 신호 수, 그중 주문일부터 3거래일 안에 새 분기 실적이 처음 나온 수)."""
+    first = {}
+    for code, x in calendar.releases.items():
+        # 원문을 읽지 않은 잠정실적은 접수일 직전 분기의 실적으로 본다
+        first[code] = x.date.groupby(x.end.fillna(x.date - pd.offsets.QuarterEnd())).min()
+    passed = late = 0
+    for code, day in pairs:
+        i = calendar.days.searchsorted(day, side="right")
+        if calendar.status(code, day, calendar.days[i]) != "ok":
+            continue
+        passed += 1
+        if code in first:
+            left = calendar.days.searchsorted(first[code]) - i
+            late += bool(((left >= 0) & (left <= BLOCK_DAYS)).any())
+    return passed, late
 
 
 def missed_corrections(filings, audit, codes) -> pd.Series:
@@ -49,7 +94,7 @@ def missed_corrections(filings, audit, codes) -> pd.Series:
     return parts[0][missed].value_counts()
 
 
-def coverage(panel, failed, joined) -> pd.DataFrame:
+def coverage(panel, failed, finance) -> pd.DataFrame:
     """연도별 확보율. 분모는 in_scope다."""
     scope = in_scope(panel, failed)
     years = scope.index.year
@@ -60,36 +105,28 @@ def coverage(panel, failed, joined) -> pd.DataFrame:
 
     return pd.DataFrame({
         "일봉 누락률": rate(panel.close.isna()),
-        "재무 결합률": rate(joined),
-        "감사의견 확보율": rate(pd.DataFrame(~failed["감사의견 미확인"], index=joined.index, columns=joined.columns)),
+        "재무 결합률": rate(joined(finance)),
+        "감사의견 확보율": rate(pd.DataFrame(~failed["감사의견 미확인"], *panel.close.axes)),
     })
 
 
-def finance_detail(panel, fin, failed) -> tuple[pd.DataFrame, pd.DataFrame]:
+def finance_detail(panel, finance, failed) -> tuple[pd.DataFrame, pd.DataFrame]:
     """연도별 (재무자료가 빠진 이유별 종목·날짜 수, 재무가 연결된 종목·날짜의 지표별 결측률)."""
-    scope = in_scope(panel, failed)
-    periods = fin.groupby(["code", "period_end"], as_index=False).agg(first_pub=("first_pub", "min"), usable=("usable_after", "min"))
-    fin = fin.assign(earnings_yield=fin.net_income)  # 시가총액은 늘 있어 순이익이 없을 때만 결측이다
-    reasons, blanks = [], []
-    for day, today in scope.iterrows():
-        codes = today.index[today]
-        now = as_of(fin, day).set_index("code")
-        found, missing = now.loc[codes.intersection(now.index)], codes.difference(now.index)
-        joined = found.index[has_indicator(found)]
-        newest = periods[periods.first_pub < day].sort_values("period_end").drop_duplicates("code", keep="last").set_index("code")
-        waiting = newest.index[newest.usable >= day]
-        reasons.append({
-            "기준 통과 종목·날짜": len(codes),
-            "180일 초과로 제외": len(missing.intersection(newest.index).difference(waiting)),
-            "정정 대기로 제외": len(missing.intersection(waiting)),
-            "보고서 없음": len(missing.difference(newest.index)),
-            "지표가 모두 빈 보고서": len(found) - len(joined),
-            "정정 대기로 직전 분기 사용": len(joined.intersection(waiting)),
-        })
-        blanks.append(now.loc[joined, FINANCE].isna().sum())
-    reasons, blanks = (pd.DataFrame(x).set_index(scope.index).groupby(scope.index.year).sum() for x in (reasons, blanks))
-    joined = reasons["기준 통과 종목·날짜"] - reasons.iloc[:, 1:5].sum(axis=1)
-    return reasons, blanks.div(joined, axis=0)
+    scope, found, used = in_scope(panel, failed), finance["connected"], joined(finance)
+    published, waiting = finance["published"], finance["waiting"]
+
+    def count(mask):
+        return (scope & mask).sum(axis=1).groupby(scope.index.year).sum()
+
+    reasons = pd.DataFrame({
+        "기준 통과 종목·날짜": count(scope),
+        "180일 초과로 제외": count(~found & published & ~waiting),
+        "정정 대기로 제외": count(~found & waiting),
+        "보고서 없음": count(~found & ~published),
+        "지표가 모두 빈 보고서": count(found & ~used),
+        "정정 대기로 직전 분기 사용": count(used & waiting),
+    })
+    return reasons, pd.DataFrame({x: count(used & ~finance[x]) / count(used) for x in FINANCE})
 
 
 def delisted(panel, min_marcap) -> pd.DataFrame:
@@ -118,22 +155,23 @@ def markdown(table, percent=()) -> str:
     return "\n".join("| " + " | ".join(line) + " |" for line in lines)
 
 
-def report(panel, fin, audit, company, mismatch, filings) -> str:
+def report(panel, fin, audit, company, mismatch, filings, pairs) -> str:
     base = BASELINE.min_marcap
     failed = failures(panel, fin, audit, company, base)
-    joined = joined_finance(panel, fin)
+    finance = finance_days(panel, fin)
     rates, daily = {}, {}
     for m in MARCAPS:
         now = {**failed, "시가총액 미달": too_small(panel, m)}
         unit = f"({m / 1e8:,.0f}억)"
-        for column, rate in coverage(panel, now, joined).items():
+        for column, rate in coverage(panel, now, finance).items():
             rates[f"{column} {unit}"] = rate
         number = judge(panel, now)[0].sum(axis=1).loc[str(FIRST_YEAR):]
         by_year = number.groupby(number.index.year)
         daily[f"평균 {unit}"], daily[f"최소 {unit}"] = by_year.mean(), by_year.min()
     rates = pd.DataFrame(rates)
     rates = rates[sorted(rates, key=lambda c: c.split(" (")[0], reverse=True)]
-    counts, missing = finance_detail(panel, fin, failed)
+    counts, missing = finance_detail(panel, finance, failed)
+    complete = finance_rates(panel, finance, failed)
     gone = delisted(panel, base)
     reasons = judge(panel, failed)[1]
     reasons = reasons[reasons.date.dt.year >= FIRST_YEAR]
@@ -148,6 +186,9 @@ def report(panel, fin, audit, company, mismatch, filings) -> str:
         f"  - {code} {names[code]}: KOSPI 자료 {panel.raw_close[code].first_valid_index():%Y-%m-%d}부터, "
         + (f"일봉 조건 충족 {valid.index[valid[code]][0]:%Y-%m-%d}" if valid[code].any() else f"아직 {min_bars}개 미만") for code in FROM_KOSDAQ)
     prices = "\n".join(f"  - {r.code} {r.name}: {r.rows}일 ({r.first} ~ {r.last})" for r in mismatch.itertuples(index=False))
+    notices = notice_coverage(pairs)
+    notices.insert(1, "예고 있음", notices["신호"] - notices.pop("예고 없음"))
+    passed, late = late_releases(pairs, load_calendar(panel.close.index))
     missed = missed_corrections(filings, audit, company.code)
     limits = "\n".join(f"- {x}" for x in LIMITS)
     return f"""# 자료 품질
@@ -161,8 +202,19 @@ def report(panel, fin, audit, company, mismatch, filings) -> str:
 {markdown(rates, rates.columns)}
 
 - 일봉 누락률 0%는 일봉과 종목 목록을 같은 거래소 자료로 만든 결과다. 가격이 정확하다는 근거는 아니다.
-- 실적 예고: 기술적 신호가 난 종목만 조사하므로 아직 확인하지 않았다.
 - 지정 이력(관리종목·투자경고): 과거 이력을 복원하지 못해 확보율은 0%다.
+
+## 재무자료 확보율
+
+"결합"은 쓸 수 있는 보고서에 점수 지표가 하나라도 있는 비율이고, "지표 완비"는 점수에 필요한 8개 지표가 모두 있는 비율이다. 평균은 그해 종목·날짜 전체로 계산하고, 최저일은 하루 비율이 가장 낮은 날의 값이다.
+
+{markdown(complete, complete.columns)}
+
+## 실적 예고
+
+시가총액 2,000억 원, 거래대금, 업종 조건을 통과한 기술적 신호가 대상이다. 재무·감사 자격은 보지 않는다. "읽음"은 판단일에 유효한 예고에서 예정일을 읽은 신호다.
+
+{markdown(notices)}
 
 ## 재무자료가 빠진 이유
 
@@ -196,6 +248,7 @@ def report(panel, fin, audit, company, mismatch, filings) -> str:
 
 {limits}
 - 사업보고서의 중간 정정본 {missed.sum()}건({", ".join(f"{k} {n}건" for k, n in missed.items())}, {AUDIT_YEARS[0]}~{AUDIT_YEARS[-1]}년)은 감사의견을 모으지 않았다. 마지막 정정본이 접수될 때까지 이전 접수분의 의견을 쓴다.
+- 예고 없이 실적을 발표하는 회사가 많다. 실적 일정을 통과한 신호 {passed:,}건 중 {late:,}건은 주문일부터 {BLOCK_DAYS}거래일 안에 새 분기 실적이 처음 나왔다. 원문을 읽지 않은 잠정실적은 접수일 직전 분기의 실적으로 보고 센 어림값이며, 월간 실적이 섞일 수 있다.
 - KOSDAQ에서 옮겨 온 종목은 KOSPI 일봉이 {min_bars}개 쌓인 뒤에야 자격이 생긴다.
 {moved}
 - 수정주가가 대조용 네이버 일봉과 1% 넘게 다른 종목이 {len(mismatch)}개 있다.
@@ -206,7 +259,8 @@ def report(panel, fin, audit, company, mismatch, filings) -> str:
 def main() -> None:
     fin, company, filings = (pd.read_parquet(ROOT / "data" / f"{name}.parquet") for name in ("finance", "company", "filings_A"))
     mismatch = pd.read_csv(ROOT / "data" / "price_mismatch.csv", dtype={"code": str})
-    text = report(load_panel(), fin, load_audit(), company, mismatch, filings)
+    panel = load_panel()
+    text = report(panel, fin, load_audit(), company, mismatch, filings, signal_pairs(panel))
     path = ROOT / "results" / "자료_품질.md"
     path.parent.mkdir(exist_ok=True)
     path.write_text(text, encoding="utf-8")
