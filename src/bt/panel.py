@@ -6,7 +6,7 @@ import pandas as pd
 
 from bt.collect_dart import FINANCIAL, OPINIONS, opinion_kind
 from bt.config import ROOT, load_rules
-from bt.finance import as_of
+from bt.finance import FOREIGN, as_of
 
 
 @dataclass
@@ -54,7 +54,8 @@ def latest_opinions(audit, days, codes) -> np.ndarray:
     audit = audit[audit.code.isin(column)]
     audit = audit.assign(rank=audit.opinion.map(opinion_kind).map(OPINIONS.index, na_action="ignore").astype(float))
     # 한 접수번호의 연결·별도 의견은 나쁜 쪽을 쓴다. 빈 줄은 max에서 빠진다
-    receipts = audit.groupby(["code", "rcept_no", "year"])["rank"].max().reset_index()
+    receipts = audit.assign(unread=audit.source == "unread").groupby(["code", "rcept_no", "year"])[["rank", "unread"]].max().reset_index()
+    receipts["rank"] = receipts["rank"].mask(receipts.unread)  # 일부만 읽힌 보고서는 알 수 없음으로 둔다
     receipts = receipts.drop_duplicates(["code", "rcept_no"], keep="last")  # 그 보고서의 당기
     receipts = receipts[receipts.year >= receipts.groupby("code").year.cummax()]  # 지난 연도 정정본은 쓰지 않는다
     start = days.searchsorted(pd.to_datetime(receipts.rcept_no.str[:8]), side="right")
@@ -72,15 +73,17 @@ def failures(panel, fin, audit, company, min_marcap) -> dict[str, np.ndarray]:
     rules = load_rules()
     days, codes = panel.raw_close.index, panel.raw_close.columns
 
+    # 다른 통화로 공시하는 회사는 원화 금액이 비어 있다
+    start = {code: pd.Timestamp(year, q * 3, 1) for code, (year, q) in FOREIGN.items()}
     fin = fin[fin.code.isin(codes)]
-    known = np.zeros((len(days), len(codes)), dtype=bool)
+    fin = fin.assign(foreign=fin.period_end >= pd.to_datetime(fin.code.map(start)))
+    known, foreign = (np.zeros((len(days), len(codes)), dtype=bool) for _ in range(2))
     op, equity = np.full(known.shape, np.nan), np.full(known.shape, np.nan)
     for i, day in enumerate(days):
         now = as_of(fin, day)
         j = codes.get_indexer(now.code)
-        known[i, j], op[i, j], equity[i, j] = True, now.op_income, now.equity
+        known[i, j], foreign[i, j], op[i, j], equity[i, j] = True, now.foreign, now.op_income, now.equity
     expired = ~known & np.logical_or.accumulate(known)
-    foreign = known & np.isnan(op) & np.isnan(equity)  # 다른 통화로 공시하는 회사는 원화 금액이 비어 있다
 
     opinion = latest_opinions(audit, days, codes)
     unknown = opinion == None  # noqa: E711  칸마다 비교한다

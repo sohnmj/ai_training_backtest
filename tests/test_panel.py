@@ -60,7 +60,6 @@ def test_default_data_passes_from_bar_250(data):
     (lambda d: d.set_a0("fin", "op_income", np.nan), "영업이익 자료 없음"),
     (lambda d: d.set_a0("fin", "equity", 0), "자본총계 0 이하"),
     (lambda d: d.set_a0("fin", "equity", np.nan), "자본총계 자료 없음"),
-    (lambda d: d.set_a0("fin", ["op_income", "equity"], np.nan), "외화 재무제표"),
     (lambda d: d.set_a0("fin", "code", "C0"), "재무자료 없음"),
     (lambda d: d.set_a0("audit", "opinion", "한정"), "감사의견 적정 아님"),
     (lambda d: d.set_a0("audit", "opinion", None), "감사의견 미확인"),
@@ -71,6 +70,17 @@ def test_default_data_passes_from_bar_250(data):
 def test_one_failing_condition(data, change, reason):
     change(data)
     assert data.reasons() == {reason}
+
+
+@pytest.mark.parametrize("foreign, reasons", [
+    ({}, {"영업이익 자료 없음", "자본총계 자료 없음"}),
+    ({"A0": (2022, 4)}, {"외화 재무제표"}),                             # 마지막 날에 쓰는 결산은 2022년 4분기다
+    ({"A0": (2023, 1)}, {"영업이익 자료 없음", "자본총계 자료 없음"}),
+])
+def test_only_known_foreign_reporters_are_labelled_foreign(data, monkeypatch, foreign, reasons):
+    monkeypatch.setattr(bt.panel, "FOREIGN", foreign)
+    data.set_a0("fin", ["op_income", "equity"], np.nan)
+    assert data.reasons() == reasons
 
 
 def test_limits_are_inclusive(data):
@@ -147,6 +157,14 @@ def test_unread_reports_are_added_as_blank_opinions(data, tmp_path, monkeypatch)
     assert data.reasons() == {"감사의견 미확인"}
     data.add_audit(2022, "적정", "20230201000001")  # 나중에 읽을 수 있는 정정본이 나오면 쓴다
     assert data.reasons() == set()
+
+
+@pytest.mark.parametrize("source, reasons", [("unread", {"감사의견 미확인"}), ("api", set())])
+def test_unread_receipt_is_unknown_even_if_half_is_readable(data, source, reasons):
+    data.add_audit(2022, "적정", "20230110000001")
+    data.add_audit(2022, None, "20230110000001")
+    data.audit.loc[len(data.audit)] = ["A0", 2022, None, "20230110000001", source]
+    assert data.reasons() == reasons
 
 
 # 미래 자료 차단
