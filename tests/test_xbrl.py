@@ -298,4 +298,15 @@ def test_split_owner_lines_do_not_spoil_the_original():
     ids = {OWNER: "계속영업", "entity1_A": "지배기업소유주지분", "entity1_B": "지배기업소유주지분"}
     facts = BASE + "".join(flow(k.replace("_", ":"), v, v, v, v) for k, v in zip(ids, (9, 8, 1)))
     v = figures(xbrl.parse(package(facts, STATEMENTS + statement("431420", *ids), LABELS | ids), 2023, 2), 2)
-    assert v["ni"] == (-8, 7) and np.isnan(v["owner_ni"][0])
+    assert v["ni"] == (-8, 7) and np.isnan(v["owner_ni"][0]) and not v["whole"]
+
+
+def test_owner_pair_is_read_the_same_way_from_xbrl():
+    # 009150: 계정이 붙은 줄은 합계와 어긋나고 이름으로 찾은 한 쌍만 맞는다
+    minority = "ifrs-full_ProfitLossAttributableToNoncontrollingInterests"
+    lines = {OWNER: ("지배기업소유주지분", 1055), minority: ("비지배지분", 22), "entity1_A": ("지배기업소유주지분", 892), "entity1_B": ("비지배지분", 23),
+             "ifrs-full_ProfitLoss": ("반기순이익", 915)}
+    big = lambda v: v * 10 ** 9
+    facts = BASE.replace(flow("ifrs-full:ProfitLoss", -8, 7, -5, 4), "") + "".join(flow(k.replace("_", ":"), *[big(v)] * 4) for k, (_, v) in lines.items())
+    rec = xbrl.parse(package(facts, STATEMENTS + statement("431420", *lines), LABELS | {k: name for k, (name, _) in lines.items()}), 2023, 2)
+    assert figures(rec, 2)["net"] == (big(892), big(892))

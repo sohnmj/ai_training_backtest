@@ -32,8 +32,9 @@ ACCOUNTS = {
 # 표준계정을 다른 계정의 줄에 붙인 보고서가 있다. 이름이 이러면 그 줄을 버리고 이름으로 찾는다.
 # 분기순이익(지배 몫)이나 계속영업이익처럼 이름만 다르고 값은 맞는 줄이 있어, 값이 틀린 것을 확인한 이름만 적는다
 WRONG = {"OperatingIncomeLoss": r"^영업수익", "ProfitLossAttributableToOwnersOfParent": r"^(비지배|계속영업)"}
-# 지배 몫은 계속영업이나 총포괄이익에도 같은 이름을 써서, 표준계정이 틀린 줄에 붙었을 때만 이름으로 찾는다
-OWNER_NAME = r"^지배(기업|회사|주주|지분)(?!.*(주당|포괄|계속|중단))"
+# 지배 몫과 비지배 몫. 총포괄이익에도 같은 이름을 쓰고 표준계정이 틀린 줄에 붙기도 해, 둘의 합이 순이익과 맞는지 본다
+MINORITY = (PL, {"ProfitLossAttributableToNoncontrollingInterests"}, None)
+OWNER_NAME, MINORITY_NAME = r"^지배(기업|회사|주주|지분)(?!.*(계속|중단))", r"^비지배(?!.*(계속|중단))"
 # 이자비용은 회사마다 적는 곳이 다르다. 비용으로 적은 값을 먼저 쓰고, 없으면 실제 낸 이자로 대신한다
 INTEREST = {
     "int_expense": (PL + CF, {"InterestExpense", "AdjustmentsForInterestExpenses", "AdjustmentsForInterestExpense"}, r"^이자비용$"),
@@ -60,7 +61,6 @@ def matches(rows, spec):
     pool = [r for r in rows if r["sj_div"] in sheets]
     standard = [r for r in pool if r["account_id"].split("_", 1)[-1] in ids]
     hit = [r for r in standard if not re.match(WRONG.get(r["account_id"].split("_", 1)[-1], "(?!)"), label(r))]
-    name = name or (standard and OWNER_NAME)
     if not hit and name:
         hit = [r for r in pool if re.match(name, label(r)) and not r["account_id"].endswith("ToOwnersOfParent")]
     return [r for r in hit if r["sj_div"] in PL] or hit
@@ -84,6 +84,22 @@ def amounts(r, quarter):
     return number(r, "thstrm_add_amount"), number(r, "frmtrm_add_amount")
 
 
+def pick_owner(rows, quarter, total):
+    """((당기, 전기) 지배 몫, 지배·비지배 줄이 하나도 없는지). 합계와 어긋나면 이름으로 찾은 한 쌍만 믿는다."""
+    lines = [r for r in rows if r["sj_div"] in PL and "Comprehensive" not in r["account_id"] and not re.search("주당|포괄", label(r))]
+    owner, minority = matches(rows, ACCOUNTS["owner_ni"]), matches(rows, MINORITY)
+    named = [[r for r in lines if re.match(name, label(r))] for name in (OWNER_NAME, MINORITY_NAME)]
+    result = []
+    for i in (0, 1):
+        own, other, named_own, named_other = ({x for r in group for x in [amounts(r, quarter)[i]] if not np.isnan(x)} for group in (owner, minority, *named))
+        wrong = len(own) != 1 or len(other) == 1 and abs(sum(own) + sum(other) - total[i]) > 0.05 * abs(total[i])
+        if wrong:
+            own = {a for a in named_own for b in named_other if abs(a + b - total[i]) <= max(2000, abs(total[i]) / 10000)}  # 원 단위 반올림
+        result.append(own.pop() if len(own) == 1 else np.nan)
+    shown = owner or minority or any(re.search("(?<!공동)지배(기업|회사|주주|지분)", label(r)) for r in lines)
+    return tuple(result), not shown
+
+
 def pick_interest(rows, quarter, spec):
     """이자는 보고서마다 부호가 달라 절댓값으로 읽는다. 이자지급은 영업·재무·투자에 나눠 적기도 해 모두 더한다."""
     if spec is INTEREST["int_expense"]:
@@ -99,10 +115,11 @@ def pick_interest(rows, quarter, spec):
 
 
 def figures(rec, quarter):
-    """재무제표 하나에서 쓰는 {계정: (당기 누적, 전기 누적)}"""
+    """재무제표 하나에서 쓰는 {계정: (당기 누적, 전기 누적)}. net은 확인한 지배 몫, whole은 지배 몫을 따로 적지 않은 보고서."""
     rows = rec["rows"]
-    return ({k: pick(rows, quarter, spec) for k, spec in ACCOUNTS.items()}
-            | {k: pick_interest(rows, quarter, spec) for k, spec in INTEREST.items()} | {"fs": rec["fs"]})
+    values = {k: pick(rows, quarter, spec) for k, spec in ACCOUNTS.items()} | {k: pick_interest(rows, quarter, spec) for k, spec in INTEREST.items()}
+    net, whole = pick_owner(rows, quarter, values["ni"])
+    return values | {"net": net, "whole": whole, "fs": rec["fs"]}
 
 
 def fill(rec, extra):
@@ -132,7 +149,7 @@ def needed(year, q):
 
 def metrics(now, full=None, before=None):
     """figures 세 개로 지표를 낸다. 사업보고서면 now만 쓴다."""
-    v = {k: ttm(now[k], full and full[k], before and before[k]) for k in now if k not in ("fs", "assets", "debt", "equity")}
+    v = {k: ttm(now[k], full and full[k], before and before[k]) for k in now if k not in ("fs", "whole", "assets", "debt", "equity")}
     # 분기 재무상태표의 전기는 작년 말이라, 1년 전 자산은 작년 같은 분기 보고서에서 읽는다
     assets, last_year_assets = now["assets"][0], before["assets"][0] if before else now["assets"][1]
     debt, equity = now["debt"][0], now["equity"][0]
@@ -147,6 +164,8 @@ def metrics(now, full=None, before=None):
     else:
         cover = op / interest
     ni = v["ni"][0]
+    # 지배 몫과 순이익 합계를 한 합산에 섞지 않는다. 전년 누적은 당기 보고서의 전기 칸이라 두 보고서만 본다
+    whole = now["whole"] and (not full or full["whole"])
     return {
         "roa": ni / ((assets + last_year_assets) / 2),
         "op_margin": op / sales,
@@ -155,7 +174,7 @@ def metrics(now, full=None, before=None):
         "debt_ratio": debt / equity if equity > 0 else np.nan,  # 완전 자본잠식은 점수를 내지 않는다
         "interest_cover": cover,
         "cash_flow": v["cfo"][0] / assets,
-        "net_income": v["owner_ni"][0] if not np.isnan(now["owner_ni"][0]) else ni,
+        "net_income": ni if whole else v["net"][0],
         "op_income": op,
         "equity": equity,
         "interest_source": source,

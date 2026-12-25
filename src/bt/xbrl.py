@@ -156,8 +156,7 @@ def read(archive, year, q):
     if not {r["sj_div"] for r in rows if r.get("thstrm_add_amount" if q != 4 else "thstrm_amount")} & {"IS", "CIS"}:
         raise Unreadable("요청한 기간의 손익이 없음")
     for name, spec in {**ACCOUNTS, "int_expense": INTEREST["int_expense"]}.items():
-        hit = [{k: float(v) for k, v in r.items() if k.endswith("amount") and v} for r in matches(rows, spec)
-               if name != "owner_ni" or r["account_id"].endswith("ToOwnersOfParent")]  # 이름으로 찾은 지배 몫이 여럿이면 그 계정만 결측이 된다
+        hit = [{k: float(v) for k, v in r.items() if k.endswith("amount") and v} for r in matches(rows, spec)]
         if any(a[k] != b[k] for a in hit for b in hit for k in a.keys() & b.keys()):
             raise Unreadable(f"{name} 줄이 여럿")
     return {"fs": fs, "rcept_no": None, "rows": rows}
@@ -175,7 +174,7 @@ def parse(zip_bytes: bytes, year: int, q: int) -> dict | None:
 def doubt(original, api, q):
     """정정본과 견줘 원본을 잘못 읽은 것으로 의심되는 까닭."""
     a, b = figures(original, q), figures(api, q)
-    lost = [k for k in a if k != "fs" and np.isnan(a[k][0]) and not np.isnan(b[k][0])]
+    lost = [k for k in (*ACCOUNTS, *INTEREST) if np.isnan(a[k][0]) and not np.isnan(b[k][0])]
     if lost and a["fs"] == b["fs"]:
         return "정정본에만 있는 계정"
     x, y = a["assets"][0], b["assets"][0]
@@ -218,7 +217,7 @@ def blank_rows(rec, api, q):
     """API에서 비어 있던 계정의 줄. 둘 다 있는 값이 하나라도 다르면 None."""
     a, b = figures(api, q), figures(rec, q)
     empty = lacking(a)
-    if a["fs"] != b["fs"] or any(x != y and not np.isnan(x) and not np.isnan(y) for k in a if k != "fs" and k not in empty for x, y in zip(a[k], b[k])):
+    if a["fs"] != b["fs"] or any(x != y and not np.isnan(x) and not np.isnan(y) for k in (*ACCOUNTS, *INTEREST) if k not in empty for x, y in zip(a[k], b[k])):
         return None
     if any(x != y and x and not np.isnan(x) and not np.isnan(y) for k in empty for x, y in zip(a[k], b[k])):
         return None

@@ -417,23 +417,94 @@ def test_standard_account_on_wrong_line():
 OWNER, MINORITY = "ifrs-full_ProfitLossAttributableToOwnersOfParent", "ifrs-full_ProfitLossAttributableToNoncontrollingInterests"
 
 
+def shares(*lines, total=("915", "623")):
+    """순이익 합계와 (이름, 당기, 전기) 줄이 있는 사업보고서에서 읽은 지배 몫. 금액은 십억원."""
+    rows = []
+    for name, now, before in (("ifrs-full_ProfitLoss|당기순이익", *total), *lines):
+        account, _, text = name.rpartition("|")
+        amounts = {"thstrm_amount": now and now + "0" * 9, "frmtrm_amount": before and before + "0" * 9}
+        rows.append({"sj_div": "CIS", "account_id": account or "-표준계정코드 미사용-", "account_nm": text} | amounts)
+    v = figures({"fs": "CFS", "rows": rows}, 4)
+    return tuple(None if np.isnan(x) else x / 1e9 for x in v["net"]), v["whole"]
+
+
+COMPREHENSIVE = "ifrs-full_ComprehensiveIncomeAttributableToOwnersOfParent"
+
+
+def test_owner_profit_contradicting_total():
+    # 009150 2021년: 계속영업의 지배 몫에 계정이 붙었다. 1055+22는 915가 아니고, 이름으로 찾은 892+23만 합계와 맞는다
+    wrong = (f"{OWNER}|지배기업소유주지분", "1055", "604"), (f"{MINORITY}|비지배지분", "22", "19")
+    named_pair = ("지배기업소유주지분", "892", "604"), ("비지배지분", "23", "19")
+    comprehensive = (f"{COMPREHENSIVE}|지배기업소유주지분", "893", "1"), ("지배기업 소유주지분 기본주당이익", "893", "1")
+    assert shares(*wrong, *named_pair, *comprehensive) == ((892, 604), False)
+    # 맞는 쌍이 없으면 그 칸만 결측이다. 합계로 대신하지 않는다
+    assert shares(*wrong) == ((None, 604), False)
+    # 부호 오류(298000)도 같다
+    assert shares((f"{OWNER}|지배기업의소유주지분", "73", "82"), (f"{MINORITY}|비지배지분", "0", "0"), total=("-73", "-82")) == ((None, None), False)
+
+
+def test_owner_profit_within_five_percent_is_used():
+    # 합계 1000의 5%인 50까지 쓴다
+    line = lambda owner: ((f"{OWNER}|지배기업소유주지분", owner, "900"), (f"{MINORITY}|비지배지분", "100", "100"))
+    assert shares(*line("950"), total=("1000", "1000")) == ((950, 900), False)
+    assert shares(*line("951"), total=("1000", "1000")) == ((None, 900), False)
+    # 견줄 비지배 줄이 없거나 비었으면 그대로 쓴다
+    assert shares((f"{OWNER}|지배기업소유주지분", "700", "600")) == ((700, 600), False)
+    assert shares((f"{OWNER}|지배기업소유주지분", "700", "600"), (f"{MINORITY}|비지배지분", "", "")) == ((700, 600), False)
+
+
+def test_owner_profit_without_standard_account():
+    net, other = (("지배기업소유주지분", "900", "600"), ("비지배지분", "15", "23")), (("지배기업소유주지분", "800", "500"), ("비지배지분", "25", "33"))
+    assert shares(*net, *other) == ((900, 600), False)
+    assert shares(*net, *other, *net) == ((900, 600), False)  # 같은 값이 두 번 나오면 하나로 본다
+    # 합계와 맞는 쌍이 둘이면 정할 수 없다. 전기는 하나뿐이라 쓴다
+    assert shares(*net, ("지배기업소유주지분", "880", "500"), ("비지배지분", "35", "33")) == ((None, 600), False)
+    # 비지배 줄이나 지배 줄만 있어도 합계로 대신하지 않는다
+    assert shares(("비지배지분", "15", "23")) == ((None, None), False)
+    assert shares(("지배기업소유주지분", "900", "600")) == ((None, None), False)
+    assert shares(("지배기업의 소유주에게 귀속되는 계속영업이익", "900", "600"), ("비지배지분", "15", "23")) == ((None, None), False)
+
+
+def test_total_profit_only_when_no_owner_line():
+    # 총포괄손익, 주당이익, 공동지배기업 줄은 지배 몫을 적은 것이 아니다
+    other = (f"{COMPREHENSIVE}|지배기업소유주지분", "9", "9"), ("지배기업 기본주당이익", "9", "9"), ("관계기업및공동지배기업투자손익", "9", "9")
+    assert shares() == shares(*other) == ((None, None), True)
+
+
 def test_owner_profit_with_swapped_accounts():
-    # 009070: 지배와 비지배 계정이 서로 바뀌었다. 포괄손익의 지배 몫은 이름이 같아도 고르지 않는다
-    total, owner = ("CIS", "ifrs-full_ProfitLoss|당기순이익(손실)", "281"), ("CIS", f"{MINORITY}|지배기업의 소유주지분", "263")
-    comprehensive = ("CIS", "ifrs-full_ComprehensiveIncomeAttributableToOwnersOfParent|지배기업의 소유주지분", "292")
-    per_share = ("CIS", "지배기업 소유주지분 기본주당이익", "5")
-    v = named(total, owner, ("CIS", f"{OWNER}|비지배지분", "18"), comprehensive, per_share)
-    assert (v["ni"][0], v["owner_ni"][0]) == (281, 263)
-    # 101530: 계속영업 합계에 붙었고 지배 몫은 계속·중단으로 나뉘어 하나로 정할 수 없다
-    v = named(total, ("CIS", f"{OWNER}|계속영업", "19"), ("CIS", "지배기업소유주지분", "17"), ("CIS", "지배기업소유주지분", "5"))
-    assert v["ni"][0] == 281 and np.isnan(v["owner_ni"][0])
+    # 009070: 지배와 비지배 계정이 서로 바뀌었다
+    swapped = (f"{MINORITY}|지배기업의 소유주지분", "897", "600"), (f"{OWNER}|비지배지분", "18", "23")
+    assert shares(*swapped, (f"{COMPREHENSIVE}|지배기업의 소유주지분", "897", "9")) == ((897, 600), False)
+    # 101530: 계속영업 합계에 계정이 붙었다. 당기는 중단영업이 없어 계속영업의 지배 몫이 합계와 맞고, 전기는 맞는 쌍이 없다
+    split = (f"{OWNER}|계속영업", "915", "700"), ("지배기업소유주지분", "900", "690"), ("비지배지분", "15", "10"), ("지배기업소유주지분", "", "-77")
+    assert shares(*split) == ((900, None), False)
 
 
 @pytest.mark.parametrize("name", ["분기순이익", "지배기업의 소유주에게 귀속되는 계속영업이익", "지배기업지분포괄이익", "보통주분기순이익", ""])
 def test_owner_profit_label_that_must_keep_working(name):
     # 005930, 084010, 001060, 005490. 이름은 달라도 값은 지배 몫이다
-    v = named(("IS", "ifrs-full_ProfitLoss|분기순이익", "82"), ("IS", f"{OWNER}|{name}", "80"), ("IS", f"{MINORITY}|비지배지분", "2"))
-    assert (v["ni"][0], v["owner_ni"][0]) == (82, 80)
+    assert shares((f"{OWNER}|{name}", "900", "600"), (f"{MINORITY}|비지배지분", "15", "23")) == ((900, 600), False)
+
+
+def test_net_income_keeps_one_basis():
+    """최근 4분기 = 직전 연간 + 당기 누적 − 전년 누적. 세 값이 모두 지배 몫이거나 모두 합계여야 한다.
+
+    전년 누적은 당기 보고서의 전기 칸이고, 전년 보고서는 다시 적었는지 견주는 데만 쓴다.
+    """
+    def first_quarter(annual, now, before):
+        def with_owner(key, owner):
+            rec = report(NOS[key])
+            if owner:
+                rec["rows"].append({"sj_div": "IS", "account_id": OWNER, "account_nm": "지배기업소유주지분", "thstrm_amount": str(owner[0]),
+                                    "frmtrm_amount": str(owner[1]), "thstrm_add_amount": str(owner[0]), "frmtrm_add_amount": str(owner[1])})
+            return rec
+        fin = table({key: with_owner(key, owner) for key, owner in {(2023, 4): annual, (2024, 1): now, (2023, 1): before}.items()})
+        return row(fin, "2024-03-31").net_income
+    assert first_quarter(None, None, None) == 8  # 합계 8+8-8
+    assert first_quarter((7, 7), (5, 4), (4, 4)) == 8  # 지배 몫 7+5-4
+    assert first_quarter((7, 7), (5, 4), None) == first_quarter(None, None, (4, 4)) == 8
+    for mixed in ((None, (5, 4), (4, 4)), ((7, 7), None, (4, 4)), ((7, 7), None, None)):
+        assert np.isnan(first_quarter(*mixed))
 
 
 def test_owner_line_is_not_total_profit():
