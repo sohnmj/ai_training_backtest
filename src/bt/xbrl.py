@@ -156,7 +156,8 @@ def read(archive, year, q):
     if not {r["sj_div"] for r in rows if r.get("thstrm_add_amount" if q != 4 else "thstrm_amount")} & {"IS", "CIS"}:
         raise Unreadable("요청한 기간의 손익이 없음")
     for name, spec in {**ACCOUNTS, "int_expense": INTEREST["int_expense"]}.items():
-        hit = [{k: float(v) for k, v in r.items() if k.endswith("amount") and v} for r in matches(rows, spec)]
+        hit = [{k: float(v) for k, v in r.items() if k.endswith("amount") and v} for r in matches(rows, spec)
+               if name != "owner_ni" or r["account_id"].endswith("ToOwnersOfParent")]  # 이름으로 찾은 지배 몫이 여럿이면 그 계정만 결측이 된다
         if any(a[k] != b[k] for a in hit for b in hit for k in a.keys() & b.keys()):
             raise Unreadable(f"{name} 줄이 여럿")
     return {"fs": fs, "rcept_no": None, "rows": rows}
@@ -206,7 +207,11 @@ def lacking(values):
     keys = [k for k in ("sales", "op", "ni", "cfo", "assets", "debt", "equity") if np.isnan(values[k][0])]
     keys += [k for k in ("sales", "op", "ni", "cfo") if np.isnan(values[k][1]) and k not in keys]
     keys += [k for k in ("assets", "debt") if values[k][0] == 0]
-    return keys + (list(INTEREST) if all(np.isnan(values[k][0]) for k in INTEREST) else [])
+    # 지배 몫은 따로 적지 않는 회사가 많아 한쪽만 비었을 때만 넣는다
+    keys += ["owner_ni"] if np.isnan(values["owner_ni"][0]) != np.isnan(values["owner_ni"][1]) else []
+    if any(not np.isnan(values[k]).any() for k in INTEREST):
+        return keys
+    return keys + ([k for k in INTEREST if not np.isnan(values[k][0])] or list(INTEREST))
 
 
 def blank_rows(rec, api, q):

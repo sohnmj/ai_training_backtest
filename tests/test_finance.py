@@ -405,6 +405,43 @@ def test_standard_account_first_and_conflicts():
     assert expense["int_expense"][0] == 7
 
 
+def test_standard_account_on_wrong_line():
+    # 089860: 영업이익 계정을 영업수익 줄에 붙이고 영업이익 줄에는 계정이 없다. 매출은 이름으로 읽는다
+    v = named(("IS", "dart_OperatingIncomeLoss|영업수익", "2738"), ("IS", "영업이익", "308"))
+    assert (v["op"][0], v["sales"][0]) == (308, 2738)
+    assert np.isnan(named(("IS", "dart_OperatingIncomeLoss|I. 영업수익", "2738"))["op"][0])
+    # 101530, 084010: 이름이 달라도 영업이익이 맞다
+    assert named(("CIS", "dart_OperatingIncomeLoss|계속영업이익", "33"))["op"][0] == 33
+
+
+OWNER, MINORITY = "ifrs-full_ProfitLossAttributableToOwnersOfParent", "ifrs-full_ProfitLossAttributableToNoncontrollingInterests"
+
+
+def test_owner_profit_with_swapped_accounts():
+    # 009070: 지배와 비지배 계정이 서로 바뀌었다. 포괄손익의 지배 몫은 이름이 같아도 고르지 않는다
+    total, owner = ("CIS", "ifrs-full_ProfitLoss|당기순이익(손실)", "281"), ("CIS", f"{MINORITY}|지배기업의 소유주지분", "263")
+    comprehensive = ("CIS", "ifrs-full_ComprehensiveIncomeAttributableToOwnersOfParent|지배기업의 소유주지분", "292")
+    per_share = ("CIS", "지배기업 소유주지분 기본주당이익", "5")
+    v = named(total, owner, ("CIS", f"{OWNER}|비지배지분", "18"), comprehensive, per_share)
+    assert (v["ni"][0], v["owner_ni"][0]) == (281, 263)
+    # 101530: 계속영업 합계에 붙었고 지배 몫은 계속·중단으로 나뉘어 하나로 정할 수 없다
+    v = named(total, ("CIS", f"{OWNER}|계속영업", "19"), ("CIS", "지배기업소유주지분", "17"), ("CIS", "지배기업소유주지분", "5"))
+    assert v["ni"][0] == 281 and np.isnan(v["owner_ni"][0])
+
+
+@pytest.mark.parametrize("name", ["분기순이익", "지배기업의 소유주에게 귀속되는 계속영업이익", "지배기업지분포괄이익", "보통주분기순이익", ""])
+def test_owner_profit_label_that_must_keep_working(name):
+    # 005930, 084010, 001060, 005490. 이름은 달라도 값은 지배 몫이다
+    v = named(("IS", "ifrs-full_ProfitLoss|분기순이익", "82"), ("IS", f"{OWNER}|{name}", "80"), ("IS", f"{MINORITY}|비지배지분", "2"))
+    assert (v["ni"][0], v["owner_ni"][0]) == (82, 80)
+
+
+def test_owner_line_is_not_total_profit():
+    assert np.isnan(named(("IS", f"{OWNER}|분기순이익", "80"))["ni"][0])
+    # 298690은 순이익 줄에 총포괄이익 계정을 붙였지만 값은 순이익이다
+    assert named(("CIS", "ifrs-full_ComprehensiveIncome|분기순손익", "22"))["ni"][0] == 22
+
+
 def test_fill_blank_accounts():
     rec = report(NOS[2023, 4], ni=("", ""), assets=(0, 200), sales=(100, 100))
     extra = report(NOS[2023, 4], assets=(240, 200), sales=None, op=None, cfo=None, expense=None, debt=None, equity=None)

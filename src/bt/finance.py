@@ -29,6 +29,11 @@ ACCOUNTS = {
     "debt": (BS, {"Liabilities"}, r"^부채총계$"),
     "equity": (BS, {"Equity"}, r"^자본총계$"),
 }
+# 표준계정을 다른 계정의 줄에 붙인 보고서가 있다. 이름이 이러면 그 줄을 버리고 이름으로 찾는다.
+# 분기순이익(지배 몫)이나 계속영업이익처럼 이름만 다르고 값은 맞는 줄이 있어, 값이 틀린 것을 확인한 이름만 적는다
+WRONG = {"OperatingIncomeLoss": r"^영업수익", "ProfitLossAttributableToOwnersOfParent": r"^(비지배|계속영업)"}
+# 지배 몫은 계속영업이나 총포괄이익에도 같은 이름을 써서, 표준계정이 틀린 줄에 붙었을 때만 이름으로 찾는다
+OWNER_NAME = r"^지배(기업|회사|주주|지분)(?!.*(주당|포괄|계속|중단))"
 # 이자비용은 회사마다 적는 곳이 다르다. 비용으로 적은 값을 먼저 쓰고, 없으면 실제 낸 이자로 대신한다
 INTEREST = {
     "int_expense": (PL + CF, {"InterestExpense", "AdjustmentsForInterestExpenses", "AdjustmentsForInterestExpense"}, r"^이자비용$"),
@@ -53,9 +58,11 @@ def label(row):
 def matches(rows, spec):
     sheets, ids, name = spec
     pool = [r for r in rows if r["sj_div"] in sheets]
-    hit = [r for r in pool if r["account_id"].split("_", 1)[-1] in ids]
+    standard = [r for r in pool if r["account_id"].split("_", 1)[-1] in ids]
+    hit = [r for r in standard if not re.match(WRONG.get(r["account_id"].split("_", 1)[-1], "(?!)"), label(r))]
+    name = name or (standard and OWNER_NAME)
     if not hit and name:
-        hit = [r for r in pool if re.match(name, label(r))]
+        hit = [r for r in pool if re.match(name, label(r)) and not r["account_id"].endswith("ToOwnersOfParent")]
     return [r for r in hit if r["sj_div"] in PL] or hit
 
 

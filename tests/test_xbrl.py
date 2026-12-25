@@ -2,11 +2,13 @@ import io
 import json
 import zipfile
 
+import numpy as np
 import pandas as pd
 import pytest
 
 from bt import xbrl
 from bt.collect_dart import NoDocument
+from bt.finance import ACCOUNTS, INTEREST, figures, fill
 
 AXIS = "ifrs-full:ConsolidatedAndSeparateFinancialStatementsAxis"
 HEAD = ('<xbrl xmlns="http://www.xbrl.org/2003/instance" xmlns:xbrldi="http://xbrl.org/2006/xbrldi" xmlns:link="http://www.xbrl.org/2003/linkbase"'
@@ -236,3 +238,64 @@ def test_no_fill_when_complete_or_different(workspace, monkeypatch, tmp_path):
     workspace(FIRST[1], FIRST, api=blank(FIRST[1], Revenue={"thstrm_add_amount": "101"}))
     xbrl.collect_blanks()
     assert filled(tmp_path)["000001_2023_2.json"]["fs"] is None
+
+
+OWNER = "ifrs-full_ProfitLossAttributableToOwnersOfParent"
+PAID = "ifrs-full_InterestPaidClassifiedAsOperatingActivities"
+
+
+def test_fill_prior_year_of_owner_profit_and_interest(workspace, monkeypatch, tmp_path):
+    # 000210 2024년 2분기: API는 당기만 주고 원본에는 전년 값도 있다
+    def original(facts=BASE):
+        return package(facts + flow(OWNER.replace("_", ":"), -9, 6, -5, 4), STATEMENTS + statement("431420", OWNER), LABELS | {OWNER: "지배기업 소유주지분"})
+
+    def api():
+        rec = xbrl.parse(original(), 2023, 2) | {"rcept_no": FIRST[1]}
+        for r in rec["rows"]:
+            if r["account_id"] in (OWNER, PAID):
+                r |= {k: "" for k in r if k.startswith("frmtrm")}
+        return rec
+
+    path = tmp_path / "data/raw/dart/fin_filled/000001_2023_2.json"
+    monkeypatch.setattr(xbrl, "call", lambda path, **params: original())
+    workspace(FIRST[1], FIRST, api=api())
+    xbrl.collect_blanks()
+    saved = json.loads(path.read_text(encoding="utf-8"))
+    assert {r["account_id"] for r in saved["rows"]} == {OWNER, PAID}
+    v = figures(fill(api(), saved), 2)
+    assert v["owner_ni"] == (-9, 6) and v["int_paid"] == (3, 2) and v["ni"] == (-8, 7)
+
+    # 원본에도 없으면 빈 채로 둔다
+    path.unlink()
+    (tmp_path / f"data/raw/dart/xbrl/{FIRST[1]}.zip").unlink()
+    blank = BASE.replace(fact("ifrs-full:InterestPaidClassifiedAsOperatingActivities", "C_last_sum", 2), "")
+    monkeypatch.setattr(xbrl, "call", lambda path, **params: package(blank))
+    xbrl.collect_blanks()
+    assert json.loads(path.read_text(encoding="utf-8")) == {"fs": None, "rcept_no": FIRST[1], "rows": []}
+
+
+def test_owner_account_absent_is_not_blank():
+    # 지배 몫을 따로 적지 않는 회사가 많다. 한쪽만 비었을 때만 원본을 찾는다
+    values = {k: (1.0, 1.0) for k in (*ACCOUNTS, *INTEREST)}
+    assert xbrl.lacking(values) == []
+    assert xbrl.lacking(values | {"owner_ni": (np.nan, np.nan)}) == []
+    assert xbrl.lacking(values | {"owner_ni": (1.0, np.nan)}) == ["owner_ni"]
+    # 이자는 두 계정 가운데 하나만 온전하면 된다
+    assert xbrl.lacking(values | {"int_expense": (1.0, np.nan)}) == []
+    assert xbrl.lacking(values | {"int_expense": (np.nan, np.nan), "int_paid": (1.0, np.nan)}) == ["int_paid"]
+
+
+def test_wrong_line_is_read_the_same_way_from_xbrl():
+    # 원본의 영업이익 계정이 영업수익 줄에 붙어 있어도 이름으로 영업이익을 읽는다
+    op, own = "dart_OperatingIncomeLoss", "entity1_OperatingProfit"
+    facts = BASE + flow(op.replace("_", ":"), 100, 90, 60, 50) + flow(own.replace("_", ":"), 12, 11, 6, 5)
+    rec = xbrl.parse(package(facts, STATEMENTS + statement("431420", op, own), LABELS | {op: "영업수익", own: "영업이익"}), 2023, 2)
+    assert figures(rec, 2)["op"] == (12, 11)
+
+
+def test_split_owner_lines_do_not_spoil_the_original():
+    # 101530: 이름으로 찾은 지배 몫이 여럿이어도 나머지 계정은 쓴다
+    ids = {OWNER: "계속영업", "entity1_A": "지배기업소유주지분", "entity1_B": "지배기업소유주지분"}
+    facts = BASE + "".join(flow(k.replace("_", ":"), v, v, v, v) for k, v in zip(ids, (9, 8, 1)))
+    v = figures(xbrl.parse(package(facts, STATEMENTS + statement("431420", *ids), LABELS | ids), 2023, 2), 2)
+    assert v["ni"] == (-8, 7) and np.isnan(v["owner_ni"][0])
