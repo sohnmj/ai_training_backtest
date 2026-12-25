@@ -387,8 +387,8 @@ E01~E24는 배점 4가지와 문턱 6가지를 짝지은 것이고, 그다음은
 
 {sizes}
 
-- 위 표의 유동성 한도 0은 "유동성 때문에 한 주도 못 산 적이 없다"는 뜻이지 한도가 작동하지 않았다는 뜻이 아니다. 체결 {len(filled)}건 가운데 {sized.loc["liquidity"].sum()}건은 유동성 한도(하루 거래대금 중앙값의 {rules["liquidity_limit"]:.2%})가 수량을 정했다. 증액도 한 건으로 센다.
-- **평균 주식 비중이 {pct(account_metrics(base, start, end)["avg_stock"], 1)}에 그친 까닭:** 2023~2024년({len(base.nav[base.nav.date.between(start, end)])}거래일)에 {len(recent)}번 샀고, 한 번에 산 금액은 평균 순자산의 {pct(share.mean(), 1)}였으며, 평균 {held.mean():.1f}거래일(중앙값 {held.median():.0f}거래일) 만에 팔았다. 산 횟수가 적고, 한 번에 산 금액이 종목 한도 {rules["name_limit"]:.0%}보다 작고, 금방 팔아 대부분 현금으로 있었다.
+- 앞의 '못 산 이유' 표에서 유동성 한도가 0인 것은 "유동성 때문에 한 주도 못 산 적이 없다"는 뜻이지 한도가 작동하지 않았다는 뜻이 아니다. 체결 {len(filled)}건 가운데 {sized.loc["liquidity"].sum()}건은 유동성 한도(하루 거래대금 중앙값의 {rules["liquidity_limit"]:.2%})가 수량을 정했다. 증액도 한 건으로 센다.
+- **평균 주식 비중이 {pct(account_metrics(base, start, end)["avg_stock"], 1)}에 그친 까닭:** 2023~2024년({len(base.nav[base.nav.date.between(start, end)])}거래일)에 {len(recent)}번 샀고, 한 번의 주문 금액은 평균 순자산의 {pct(share.mean(), 1)}였으며, 평균 {held.mean():.1f}거래일(중앙값 {held.median():.0f}거래일) 만에 팔았다. 산 횟수가 적고, 한 번의 주문 금액이 종목 한도 {rules["name_limit"]:.0%}보다 작고, 금방 팔아 대부분 현금으로 있었다.
 
 ### 설정별 비교
 
