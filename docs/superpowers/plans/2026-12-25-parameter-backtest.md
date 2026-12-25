@@ -203,6 +203,21 @@ def test_interest_paid_fallback():        # 이자비용 없음 + 이자지급 5
 - [ ] **2.** 구현한다. `build_dart.py`의 `pick`, `ttm`, `metrics`를 옮기고 `op_income`과 `equity`를 추가한다. `usable_after`는 계산에 쓴 보고서들의 응답 접수번호 날짜 중 가장 늦은 날이며, `day > usable_after`일 때 쓸 수 있다. 여러 분기가 가능하면 `period_end`가 가장 늦은 것을 고른다.
 - [ ] **3.** 기존 자료와 대조한다. 2025년 4분기~2026년 3분기 공통 종목의 지표별 일치율(상대 오차 0.1% 이내)을 출력하고, 어긋난 이유를 5건 확인해 기록한다.
 - [ ] **4.** 커밋: `feat: 시점별 재무 지표`
+- [ ] **5.** (2026-12-25 사용자 승인으로 추가) `src/bt/xbrl.py`를 만든다. API 접수번호가 최초 보고서와 다른 파일(약 1,174건)의 최초 보고서를 `fnlttXbrl.xml`(`rcept_no`, `reprt_code`)로 받아 기존과 같은 JSON 형식으로 `data/raw/dart/fin_original/{code}_{year}_{q}.json`에 저장한다.
+```python
+def parse(zip_bytes: bytes, year: int, q: int) -> dict | None   # {"fs","rcept_no","rows"}. 확실하지 않으면 None
+def collect_originals() -> None
+```
+  정답을 아는 보고서(API 접수번호 = 최초 접수번호) 100건 이상으로 먼저 대조한다. 연도와 분기, 연결·별도를 고르게 섞는다. 어긋난 것의 원인을 모두 설명하기 전에는 전체를 돌리지 않는다.
+- [ ] **6.** `finance.build`가 판본별 줄을 만들게 한다. 필요한 보고서 중 하나라도 판본이 바뀌는 날마다 한 줄이며, `usable_after`는 그 판본 조합이 모두 공개된 날이다. `as_of`는 `period_end`가 가장 늦은 줄 중 `usable_after`가 가장 늦은 것을 고른다. 먼저 테스트를 쓴다.
+```python
+def test_original_used_until_correction():     # 최초 5/15(매출 100), 정정 6/20(매출 90) → 5/16~6/20은 100, 6/21부터 90
+def test_unreadable_original_keeps_old_rule(): # 최초본이 없으면 6/20까지 직전 분기
+def test_annual_correction_changes_next_year_ttm_only_after_its_date():
+def test_restated_prior_year_is_missing():     # 차이가 직전 연도 합계의 5% 초과면 결측, 정확히 5%면 사용
+def test_restatement_compares_public_version(): # 비교 대상은 그날까지 공개된 작년 보고서
+```
+- [ ] **7.** 재무 결합률을 연도별로 다시 재고(이전: 91.2·92.5·94.1·91.6·96.7%), 커밋: `feat: 정정 전 재무제표 사용`
 
 ### Task 6: 일별 표, 거래 자격, 품질 표
 
