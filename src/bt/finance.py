@@ -94,6 +94,8 @@ def pick_owner(rows, quarter, total):
         own, other, named_own, named_other = ({x for r in group for x in [amounts(r, quarter)[i]] if not np.isnan(x)} for group in (owner, minority, *named))
         wrong = len(own) != 1 or len(other) == 1 and abs(sum(own) + sum(other) - total[i]) > 0.05 * abs(total[i])
         if wrong:
+            if not other and not named_other and len(named_own) == 1:
+                named_other = {0}  # 비지배 몫이 없는 회사
             own = {a for a in named_own for b in named_other if abs(a + b - total[i]) <= max(2000, abs(total[i]) / 10000)}  # 원 단위 반올림
         result.append(own.pop() if len(own) == 1 else np.nan)
     shown = owner or minority or any(re.search("(?<!공동)지배(기업|회사|주주|지분)", label(r)) for r in lines)
