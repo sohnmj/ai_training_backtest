@@ -1,10 +1,14 @@
-"""수정 일봉과 KOSPI 지수 수집: python -m bt.collect_price"""
+"""수정 일봉과 KOSPI 지수: python -m bt.collect_price
+
+일봉은 거래소 원자료로 계산하고, 네이버 일봉은 대조에만 쓴다.
+"""
 import io
+import json
 import re
 
 import pandas as pd
 
-from bt.collect_krx import today
+from bt.collect_krx import QUOTES, today
 from bt.config import ROOT
 from bt.fetch import cached, request
 
@@ -14,6 +18,9 @@ HEADERS = {"User-Agent": "Mozilla/5.0"}
 MIN_MARCAP = 200_000_000_000
 ITEM = re.compile(rb'<item data="(\d{8})\|([\d.]+)\|([\d.]+)\|([\d.]+)\|([\d.]+)\|(\d+)"\s*/>')
 COLUMNS = ["date", "code", "open", "high", "low", "close", "volume"]
+KRX_FIELDS = {"open": "TDD_OPNPRC", "high": "TDD_HGPRC", "low": "TDD_LWPRC", "close": "TDD_CLSPRC",
+              "change": "CMPPREVDD_PRC", "volume": "ACC_TRDVOL"}
+COMPARE_END = pd.Timestamp("2026-09-11")  # 이후 네이버 값은 거래소와 다르다
 
 
 class NoBars(Exception):
@@ -56,11 +63,15 @@ def download_index(year: int) -> bytes:
     return request(INDEX_URL.format(year), headers=HEADERS, check=check)
 
 
+def targets(krx: pd.DataFrame) -> pd.DataFrame:
+    stocks = krx.groupby("code").agg(marcap=("marcap", "max"), first=("date", "min"), last=("date", "max"))
+    return stocks[stocks.marcap >= MIN_MARCAP]
+
+
 def collect() -> None:
     data = ROOT / "data"
     krx = pd.read_parquet(data / "krx.parquet", columns=["date", "code", "marcap"])
-    stocks = krx.groupby("code").agg(marcap=("marcap", "max"), first=("date", "min"), last=("date", "max"))
-    stocks = stocks[stocks.marcap >= MIN_MARCAP]
+    stocks = targets(krx)
     start = krx.date.min()
     # 오늘 일봉은 미완성일 수 있어 버린다
     end = min(krx.date.max(), today() - pd.Timedelta(days=1))
@@ -91,7 +102,7 @@ def collect() -> None:
         if i % 50 == 0 or i == len(stocks):
             print(f"{i}/{len(stocks)} 일봉 없음 {len(empty)}", flush=True)
     bars = pd.concat(frames, ignore_index=True)
-    bars.to_parquet(data / "bars.parquet", index=False)
+    bars.to_parquet(data / "naver_bars.parquet", index=False)
     (data / "no_bars.txt").write_text("".join(f"{code}\n" for code in empty))
 
     delisted = stocks.index[stocks["last"] < krx.date.max()]
@@ -103,5 +114,67 @@ def collect() -> None:
     print(f"늦게 시작 {len(late)}종목 {list(late.index)}")
 
 
+def read_quotes(days, codes) -> pd.DataFrame:
+    """거래소 원자료에서 거래일과 종목을 골라 읽는다. change는 전일 대비."""
+    rows = []
+    for day in days:
+        path = ROOT / "data" / "raw" / "krx" / f"{day:%Y%m%d}_{QUOTES}.json"
+        for r in json.loads(path.read_bytes())["OutBlock_1"]:
+            if r["ISU_SRT_CD"] in codes:
+                rows.append((day, r["ISU_SRT_CD"], *(r[field] for field in KRX_FIELDS.values())))
+    df = pd.DataFrame(rows, columns=["date", "code", *KRX_FIELDS])
+    for column in KRX_FIELDS:
+        df[column] = df[column].str.replace(",", "").astype("int64")
+    return df
+
+
+def event_ratios(raw: pd.DataFrame) -> pd.Series:
+    """기준가격(종가 - 전일 대비) / 직전 거래일 종가. 분할, 병합, 권리락이 아니면 1."""
+    previous = raw.sort_values(["code", "date"]).groupby("code").close.shift()
+    return ((raw.close - raw.change) / previous.reindex(raw.index)).fillna(1.0)
+
+
+def adjust(raw: pd.DataFrame) -> pd.DataFrame:
+    df = raw.sort_values(["code", "date"]).reset_index(drop=True)
+    total = event_ratios(df).groupby(df.code).cumprod()
+    factor = total.groupby(df.code).transform("last") / total  # 이후 날짜들의 비율의 곱
+    prices = ["open", "high", "low", "close"]
+    df[prices] = df[prices].where(df[prices] != 0).mul(factor, axis=0)
+    df["volume"] = df.volume / factor
+    return df[COLUMNS]
+
+
+def build_bars() -> None:
+    data = ROOT / "data"
+    krx = pd.read_parquet(data / "krx.parquet", columns=["date", "code", "marcap"])
+    raw = read_quotes(sorted(krx.date.unique()), set(targets(krx).index))
+    bars = adjust(raw)
+    bars.to_parquet(data / "bars.parquet", index=False)
+    events = raw[["date", "code"]].assign(ratio=event_ratios(raw))
+    events = events[events.ratio != 1]
+    print(f"수정 일봉 {len(bars)}행 {bars.code.nunique()}종목, 조정 {len(events)}건")
+    if (data / "naver_bars.parquet").exists():
+        compare(events)
+
+
+def compare(events: pd.DataFrame) -> None:
+    """네이버와 1% 넘게 다른 종목을 price_mismatch.csv에 적는다. 배율은 마지막 공통일에 맞춘다."""
+    data = ROOT / "data"
+    ours, naver = (pd.read_parquet(data / name) for name in ("bars.parquet", "naver_bars.parquet"))
+    both = ours.merge(naver[["date", "code", "close"]], on=["date", "code"], suffixes=("", "_naver"))
+    both = both[(both.date <= COMPARE_END) & (both.volume > 0)].sort_values(["code", "date"])
+    ratio = both.close / both.close_naver
+    off = both[(ratio / ratio.groupby(both.code).transform("last") - 1).abs() > 0.01]
+    out = off.groupby("code").date.agg(first="min", last="max", rows="size").reset_index()
+    names = pd.read_parquet(data / "krx.parquet", columns=["date", "code", "name"])
+    out.insert(1, "name", out.code.map(names.sort_values("date").groupby("code").name.last()))
+    listed = {code: "; ".join(f"{e.date:%Y-%m-%d}:{e.ratio:.6g}" for e in group.sort_values("date").itertuples())
+              for code, group in events.groupby("code")}
+    out["events"] = out.code.map(listed).fillna("")
+    out.to_csv(data / "price_mismatch.csv", index=False, encoding="utf-8-sig", date_format="%Y-%m-%d")
+    print(f"대조 {len(both)}행, 1% 초과 {len(off)}행 {len(out)}종목 {list(out.code)}")
+
+
 if __name__ == "__main__":
     collect()
+    build_bars()

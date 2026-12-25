@@ -1,8 +1,10 @@
+import json
+
 import pandas as pd
 import pytest
 
 from bt import collect_price, fetch
-from bt.collect_price import parse_bars
+from bt.collect_price import adjust, parse_bars
 
 
 def xml(code, *rows):
@@ -60,7 +62,7 @@ def test_collect_targets_trims_and_records_missing(tmp_path, monkeypatch):
     asked = setup(tmp_path, monkeypatch, {"000010": bars("000010"), "000020": EMPTY})
     collect_price.collect()
     data = tmp_path / "data"
-    df = pd.read_parquet(data / "bars.parquet")
+    df = pd.read_parquet(data / "naver_bars.parquet")
     assert set(df.code) == {"000010"} and not any("000030" in u for u in asked)
     assert list(df.date) == list(pd.to_datetime(["2022-01-04", "2022-01-06"]))
     assert (data / "no_bars.txt").read_text().split() == ["000020"]
@@ -75,7 +77,7 @@ def test_collect_targets_trims_and_records_missing(tmp_path, monkeypatch):
 def test_collect_drops_today_and_keys_cache_by_end(tmp_path, monkeypatch):
     setup(tmp_path, monkeypatch, {"000010": bars("000010"), "000020": EMPTY}, today="2022-01-06")
     collect_price.collect()
-    assert list(pd.read_parquet(tmp_path / "data" / "bars.parquet").date) == [pd.Timestamp("2022-01-04")]
+    assert list(pd.read_parquet(tmp_path / "data" / "naver_bars.parquet").date) == [pd.Timestamp("2022-01-04")]
     assert (tmp_path / "data" / "raw" / "price" / "20220105" / "000010.xml").exists()
 
 
@@ -90,3 +92,95 @@ def test_malformed_response_is_not_cached(tmp_path, monkeypatch, body):
     with pytest.raises(RuntimeError):
         collect_price.collect()
     assert not list((tmp_path / "data" / "raw").rglob("*.xml"))
+
+
+def quotes(*rows, code="000010"):
+    """행마다 (종가, 전일 대비, 거래량). 시가·고가·저가는 종가와 같다."""
+    days = pd.bdate_range("2022-01-03", periods=len(rows))
+    return pd.DataFrame([{"date": d, "code": code, "open": c, "high": c, "low": c, "close": c,
+                          "change": change, "volume": v} for d, (c, change, v) in zip(days, rows)])
+
+
+def test_split_adjusts_past():
+    df = adjust(quotes((1000, 0, 100), (210, 10, 700)))
+    assert list(df.columns) == ["date", "code", "open", "high", "low", "close", "volume"]
+    assert df.close.tolist() == [200, 210] and df.open.tolist() == [200, 210]
+    assert df.high.tolist() == [200, 210] and df.low.tolist() == [200, 210]
+    assert df.volume.tolist() == [500, 700]
+
+
+def test_reverse_split():
+    df = adjust(quotes((100, 0, 100), (1000, 0, 7)))
+    assert df.close.tolist() == [1000, 1000] and df.volume.tolist() == [10, 7]
+
+
+def test_plain_change_is_not_event():
+    df = adjust(quotes((100, 0, 5), (110, 10, 6), (99, -11, 7)))
+    assert df.close.tolist() == [100, 110, 99] and df.volume.tolist() == [5, 6, 7]
+
+
+def test_halted_day_has_nan_ohl():
+    raw = quotes((100, 0, 5), (100, 0, 0))
+    raw.loc[1, ["open", "high", "low"]] = 0
+    df = adjust(raw)
+    assert df[["open", "high", "low"]].iloc[1].isna().all()
+    assert df.close.iloc[1] == 100 and df.volume.iloc[1] == 0
+
+
+def test_codes_do_not_mix():
+    split = quotes((1000, 0, 100), (210, 10, 700))
+    other = quotes((50, 0, 1), (60, 10, 2), code="000020")
+    df = adjust(pd.concat([other, split]).sample(frac=1, random_state=1))  # 순서가 섞여도 같다
+    assert df[df.code == "000020"].close.tolist() == [50, 60]
+    assert df[df.code == "000010"].close.tolist() == [200, 210]
+
+
+def test_later_split_keeps_ratios():
+    rows = [(1000, 0, 1), (210, 10, 1), (231, 21, 1)]
+    before = adjust(quotes(*rows)).close
+    after = adjust(quotes(*rows, (120, 4.5, 1))).close  # 기준가 115.5 = 231의 절반
+    assert after.iloc[0] == pytest.approx(before.iloc[0] / 2)
+    assert after.pct_change().iloc[1:3].tolist() == pytest.approx(before.pct_change().iloc[1:].tolist())
+
+
+def krx_day(tmp_path, day, rows):
+    path = tmp_path / "data" / "raw" / "krx" / f"{day}_MDCSTAT01501.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    keys = ("ISU_SRT_CD", "TDD_OPNPRC", "TDD_HGPRC", "TDD_LWPRC", "TDD_CLSPRC", "CMPPREVDD_PRC", "ACC_TRDVOL")
+    path.write_text(json.dumps({"OutBlock_1": [dict(zip(keys, r)) for r in rows]}), encoding="utf-8")
+
+
+def test_build_bars_reads_krx_raw_for_targets(tmp_path, monkeypatch):
+    krx_day(tmp_path, "20220103", [("000010", "1,000", "1,000", "1,000", "1,000", "0", "1,100"),
+                                  ("000030", "5", "5", "5", "5", "0", "1")])
+    krx_day(tmp_path, "20220104", [("000010", "200", "220", "190", "190", "-10", "2,000"),
+                                  ("000030", "5", "5", "5", "5", "0", "1")])
+    pd.DataFrame([(pd.Timestamp(d), c, m) for d in ("2022-01-03", "2022-01-04")
+                  for c, m in (("000010", 200_000_000_000), ("000030", 1))],
+                 columns=["date", "code", "marcap"]).to_parquet(tmp_path / "data" / "krx.parquet")
+    monkeypatch.setattr(collect_price, "ROOT", tmp_path)
+    collect_price.build_bars()
+    df = pd.read_parquet(tmp_path / "data" / "bars.parquet")
+    assert set(df.code) == {"000010"} and df.close.tolist() == [200, 190] and df.volume.tolist() == [5500, 2000]
+
+
+def test_compare_records_mismatch(tmp_path, monkeypatch):
+    data = tmp_path / "data"
+    data.mkdir()
+    days = pd.to_datetime(["2026-09-09", "2026-09-10", "2026-09-11", "2026-09-14"])
+
+    def frame(code, closes, volumes=(1, 1, 1, 1)):
+        return pd.DataFrame({"date": days, "code": code, "close": closes, "volume": volumes})
+
+    # 000010은 09-09만 다르고(09-10은 거래 없음, 09-14는 대조 밖), 000020은 배율만 다르다
+    pd.concat([frame("000010", [100, 100, 100, 100], (1, 0, 1, 1)),
+               frame("000020", [10, 11, 12, 13])]).to_parquet(data / "bars.parquet")
+    pd.concat([frame("000010", [103, 150, 100, 150]),
+               frame("000020", [20, 22, 24, 99])]).to_parquet(data / "naver_bars.parquet")
+    pd.DataFrame({"date": days[:2], "code": "000010", "name": ["옛이름", "가"]}).to_parquet(data / "krx.parquet")
+    events = pd.DataFrame({"date": [days[1]], "code": ["000010"], "ratio": [0.5]})
+    monkeypatch.setattr(collect_price, "ROOT", tmp_path)
+    collect_price.compare(events)
+    out = pd.read_csv(data / "price_mismatch.csv", dtype={"code": str})
+    assert out.to_dict("records") == [{"code": "000010", "name": "가", "first": "2026-09-09",
+                                       "last": "2026-09-09", "rows": 1, "events": "2026-09-10:0.5"}]
