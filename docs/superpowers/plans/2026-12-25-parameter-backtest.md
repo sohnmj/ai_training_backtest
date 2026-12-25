@@ -130,7 +130,9 @@ def test_cached_does_not_refetch(tmp_path): ...   # get이 한 번만 불리는�
 **Interfaces — Consumes:** `cached`, `data/krx.parquet` · **Produces:**
 ```python
 def parse_bars(raw: bytes, code: str) -> pd.DataFrame   # date, code, open, high, low, close, volume
-def collect() -> None                                    # data/bars.parquet, data/kospi.parquet
+def collect() -> None                                    # data/naver_bars.parquet(대조용), data/kospi.parquet
+def adjust(raw: pd.DataFrame) -> pd.DataFrame            # date, code, open, high, low, close, volume (수정주가)
+def build_bars() -> None                                 # data/bars.parquet. data/raw/krx의 MDCSTAT01501을 읽는다
 ```
 
 - [ ] **1.** 실패하는 테스트를 쓴다.
@@ -142,6 +144,17 @@ def test_halted_day_has_no_ohl():
 - [ ] **2.** 구현한다. `screening_test/fetch_data.py`의 `fetch_bars` 주소를 쓰되 `count=1700`, 응답 날짜가 2020-10보다 늦게 시작하면 상장일과 대조한다. 대상은 기간 중 하루라도 시총 2,000억 원 이상이던 보통주 전부다(폐지 종목 포함). 지수는 같은 저장소의 `index/year_ks11/{2020..2026}.csv`를 쓴다.
 - [ ] **3.** 수집 후 폐지 종목 수와 일봉이 없는 종목 목록을 출력한다.
 - [ ] **4.** 커밋: `feat: 수정 일봉과 지수 수집`
+- [ ] **5.** (2026-12-25 사용자 승인으로 추가) 가격 출처를 거래소로 바꾼다. 설계 4절 "수정주가 계산"을 따른다. 먼저 실패하는 테스트를 쓴다.
+```python
+def test_split_adjusts_past():        # 종가 1000 → 5:1 분할일 기준가 200, 종가 210, 전일 대비 +10 → 과거 종가 200, 거래량 ×5
+def test_reverse_split():             # 종가 100 → 기준가 1000 → 과거 종가 1000, 거래량 ÷10
+def test_plain_change_is_not_event(): # 전일 대비만 있고 기준가 = 직전 종가 → 값 그대로
+def test_halted_day_has_nan_ohl():    # 시가·고가·저가 0 → NaN, 종가 유지, 거래량 0
+def test_codes_do_not_mix():          # 한 종목의 분할이 다른 종목을 바꾸지 않는다
+def test_later_split_keeps_ratios():  # 뒤에 분할을 추가해도 과거 수익률은 같다
+```
+- [ ] **6.** 네이버 결과를 `data/naver_bars.parquet`으로 옮기고 `build_bars()`로 `data/bars.parquet`을 만든다. 2026-09-11까지 네이버와 대조해 1% 넘게 다른 종목 목록을 `data/price_mismatch.csv`에 남긴다.
+- [ ] **7.** 커밋: `fix: 가격 출처를 거래소로 변경`
 
 ### Task 4: DART 자료
 
