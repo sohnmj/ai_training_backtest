@@ -1,4 +1,5 @@
 """계좌 원장. 하루 순서: 시가 청산·체결 → 종가 검사와 평가 → 마감 후 다음 날 주문 (설계 5절)."""
+import math
 from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -12,7 +13,7 @@ from bt.earnings import EarningsCalendar
 from bt.panel import Panel
 from bt.scoring import total
 from bt.signals import above, at_least, traded
-from bt.sizing import buy_amount, shares
+from bt.sizing import buy_amount, limit_price, shares
 
 FINAL_CUT = 60  # 점수 보정 뒤 매수 심사 문턱 (계획 ④, 고정)
 TOLERANCE = 1e-9  # 점수와 상관계수 비교의 절대 오차
@@ -78,6 +79,7 @@ class Position:
     planned: float = 0
     reclaimed: bool = False  # 20일선 위로 올라온 적이 있는지
     below: int = 0           # 20일선 연속 이탈 일수
+    below60: int = 0         # 60일선 연속 이탈 일수
     exits: list[str] = field(default_factory=list)  # 청산 예약 사유
 
 
@@ -95,6 +97,8 @@ class Order:
 class Account:
     def __init__(self, market, params, rules):
         panel = market.panel
+        if params.far_stop:
+            rules = {**rules, "max_stop_distance": math.inf}
         self.params, self.rules, self.earnings = params, rules, market.earnings
         days, codes = panel.close.index, panel.close.columns
         self.days, self.codes = list(days), list(codes)  # 하루 단위 반복에서 색인보다 빠르다
@@ -164,8 +168,9 @@ class Account:
             close = self.close[i, j]
             p.reclaimed |= at_least(close, self.ma20[i, j])
             p.below = p.below + 1 if above(self.ma20[i, j], close) and (p.kind == "20" or p.reclaimed) else 0
+            p.below60 = p.below60 + 1 if above(self.ma60[i, j], close) else 0
             found = {"stop": at_least(p.stop, close),
-                     "ma60": above(self.ma60[i, j], close),
+                     "ma60": p.below60 >= (2 if self.params.ma60_twice else 1),
                      "ma20": p.below >= 2}
             p.exits += [reason for reason, hit in found.items() if hit and reason not in p.exits]
         stock = sum(self.value(i, j) for j in self.held)
@@ -248,7 +253,10 @@ class Account:
             sectors[self.sector[i, j]] += self.value(i, j)
         chosen = []  # 이날 먼저 주문한 신규 종목
         for j, kind in ranked:
-            held, limit, stop = self.held.get(j), self.close[i, j], self.stop[i, j]
+            held, limit, stop, raw = self.held.get(j), self.close[i, j], self.stop[i, j], self.raw[i, j]
+            if self.params.limit_up:
+                price = limit_price(raw, self.days[i + 1])
+                limit, raw = limit * price / raw, price
             if held is None and self.too_close(i, j, chosen):
                 self.skip(i, j, "candidate_corr")
                 continue
@@ -260,11 +268,11 @@ class Account:
             amount, reason = buy_amount(
                 nav, distance, self.params.account_risk, self.risk(i, j) if held else 0, risk,
                 self.value(i, j) if held else 0, sectors[self.sector[i, j]], self.median_turnover[i, j], cash, self.cost, self.rules)
-            count = shares(amount, self.raw[i, j])
+            count = shares(amount, raw)
             if not count:
                 self.skip(i, j, reason)
                 continue
-            amount = count * self.raw[i, j]
+            amount = count * raw
             cash -= amount * (1 + self.cost)
             risk += amount * distance
             sectors[self.sector[i, j]] += amount
@@ -296,7 +304,7 @@ class Account:
             sector[self.sector[i, j]] += amount
             risk[j] += p.units * max(self.close[i, j] - p.stop, 0)
         for o in self.pending:
-            amount = o.shares * self.raw[i, o.j]
+            amount = o.units * o.limit
             name[o.j] += amount
             sector[self.sector[i, o.j]] += amount
             risk[o.j] += o.units * (o.limit - o.stop)

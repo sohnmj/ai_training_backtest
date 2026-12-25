@@ -12,6 +12,10 @@ class Params:  # 실험마다 바뀌는 값. dict 키로 쓴다
     min_marcap: float = 3000e8
     account_risk: float = 0.025
     roundtrip_cost: float = 0.0033
+    # 규칙 변경 시험. 모두 끄면 기준안이다
+    far_stop: bool = False    # ① 손절 거리가 8%를 넘어도 산다
+    limit_up: bool = False    # ② 지정가 = 판단일 종가 × 1.01을 호가 단위로 내린 값
+    ma60_twice: bool = False  # ③ 60일선 이탈이 2거래일 연속일 때 판다
 
 
 BASELINE = Params()

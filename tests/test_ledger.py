@@ -11,6 +11,8 @@ from bt.ledger import Market, PendingReview, Review, run
 
 RULES = load_rules()
 COST = BASELINE.roundtrip_cost / 2
+FAR, LIMIT, SLOW = (replace(BASELINE, **{name: True}) for name in ("far_stop", "limit_up", "ma60_twice"))
+ALL = replace(BASELINE, far_stop=True, limit_up=True, ma60_twice=True)
 T = 100  # 첫 판단일의 행 번호
 
 
@@ -557,7 +559,158 @@ def test_median_turnover_excludes_decision_day():
     assert order.shares == 1_000
 
 
-# 3. 전체 성질
+# 3. 켜고 끄는 규칙
+
+
+def rich_panel():
+    """유동성 한도에 걸리지 않는 표."""
+    panel = make_panel()
+    panel.turnover[:] = 1e12
+    return panel
+
+
+def test_far_stop_buys_by_risk():
+    market = make_market(rich_panel(), [(T, "A0", "20")], stop=0.90)
+    assert reasons(go(market)) == {"A0": "distance"}
+    result = go(market, params=FAR)
+    assert result.orders.shares.tolist() == [750]  # 750,000 / 0.10 / 10,000
+    assert result.trades.planned_loss.tolist() == pytest.approx([750_000])
+    assert result.violations == 0
+
+
+@pytest.mark.parametrize("stop", [1.0, 1.01])
+def test_far_stop_still_needs_stop_below_limit(stop):
+    result = go(make_market(rich_panel(), [(T, "A0", "20")], stop=stop), params=FAR)
+    assert reasons(result) == {"A0": "distance"}
+
+
+def test_far_stop_keeps_other_limits():
+    panel = make_panel()  # 유동성 한도 500만 원
+    assert go(make_market(panel, [(T, "A0", "20")], stop=0.90), params=FAR).orders.shares.tolist() == [500]
+
+
+@pytest.mark.parametrize("opening, status", [(9_900, "filled"), (10_050, "filled"), (10_100, "filled"), (10_101, "gap")])
+def test_limit_up_fills_at_open(opening, status):
+    panel = rich_panel()
+    put(panel, T + 1, open=opening)
+    market = make_market(panel, [(T, "A0", "20")], stop=0.93)
+    order = go(market, params=LIMIT).orders.iloc[0]
+    assert (order["limit"], order.status) == (10_100, status)
+    assert order.price == opening if status == "filled" else np.isnan(order.price)
+    assert go(market).orders.status.iloc[0] == ("filled" if opening <= 10_000 else "gap")
+
+
+def test_limit_up_sizes_from_limit():
+    panel = rich_panel()
+    result = go(make_market(panel, [(T, "A0", "20")], stop=0.93), params=LIMIT)
+    order = result.orders.iloc[0]
+    assert (order.shares, order.units) == (937, 937)  # 750,000 / (10,100 − 9,300) = 937.5
+    assert result.trades.planned_loss.iloc[0] == pytest.approx(937 * 800)
+    result = go(make_market(panel, [(T, "A0", "20")]), params=LIMIT)
+    assert result.orders.shares.tolist() == [990]  # 종목 한도 10,000,000 / 10,100
+
+
+def test_limit_up_distance_over_cap():
+    market = make_market(rich_panel(), [(T, "A0", "20")], stop=0.925)  # 종가에서 7.5%, 지정가에서 8.4%
+    assert len(go(market).orders) == 1
+    assert reasons(go(market, params=LIMIT)) == {"A0": "distance"}
+    both = go(market, params=replace(LIMIT, far_stop=True))
+    assert both.orders.shares.tolist() == [882]  # 750,000 / 850
+
+
+def test_limit_up_with_split_adjusted_price():
+    panel = rich_panel()
+    panel.raw_close.iloc[: T + 1] = 20_030.0  # 실제 주가의 절반보다 조금 작은 수정주가
+    order = go(make_market(panel, [(T, "A0", "20")], stop=0.93), params=LIMIT).orders.iloc[0]
+    limit = 20_200 * 10_000 / 20_030
+    assert order["limit"] == pytest.approx(limit)
+    assert order.shares == int(750_000 / (1 - 9_300 / limit) / 20_200)
+    assert order.units == pytest.approx(order.shares * 2.003)
+
+
+def test_limit_up_uses_tick_of_order_day():
+    panel = rich_panel()
+    panel.close[:] = panel.raw_close[:] = panel.open[:] = 15_030.0
+    i = panel.close.index.get_loc(pd.Timestamp("2023-01-25"))
+    for order_day, limit in ((i - 1, 15_150), (i, 15_180)):  # 판단일은 둘 다 개편 전이다
+        result = go(make_market(panel, [(order_day - 1, "A0", "20")]), first=order_day - 1, last=order_day, params=LIMIT)
+        assert result.orders["limit"].tolist() == [limit]
+
+
+def test_limit_up_reserves_at_limit():
+    rules = {**RULES, "trade_risk": 1, "name_limit": 1, "sector_limit": 1, "start_cash": 10_000_000}
+    panel = noisy_panel(["A0", "B0"])
+    panel.raw_close[:] = 10_000.0
+    panel.turnover["A0"] = 1e10  # 500만 원까지
+    market = make_market(panel, [(T, "A0", "20"), (T, "B0", "20")], scores={"A0": 80, "B0": 70})
+    result = go(market, params=replace(LIMIT, account_risk=1), rules=rules, last=T + 1)
+    # 495주 × 10,100원 = 4,999,500원과 매수 비용을 빼면 B0는 10,100원짜리 493.4주
+    assert result.orders.shares.tolist() == [495, 493]
+    # 업종 한도도 지정가로 줄어든다: 10,000,000 − 4,999,500 = 495.1주
+    result = go(market, params=replace(LIMIT, account_risk=1), rules={**rules, "start_cash": 1e8, "sector_limit": 0.1}, last=T + 1)
+    assert result.orders.shares.tolist() == [495, 495]
+
+
+@pytest.mark.parametrize("amount, violations", [(0.0999, 0), (0.1005, 1)])
+def test_violations_use_new_limit(monkeypatch, amount, violations):
+    # 10.05%는 지정가로 세면 종목 한도를 넘고, 종가로 세면 9.95%라 넘지 않는다
+    monkeypatch.setattr(ledger, "buy_amount", lambda nav, *_: (nav * amount, "x"))
+    assert go(make_market(rich_panel(), [(T, "A0", "20")]), params=LIMIT).violations == violations
+
+
+def below_ma60_panel():
+    """10,000원은 20일선과 같고 60일선(약 10,650원)보다 낮다."""
+    panel = make_panel()
+    panel.close.iloc[: T - 20] = 11_000.0
+    return panel
+
+
+def test_ma60_twice_counts_from_entry_day():
+    market = make_market(below_ma60_panel(), [(T, "A0", "20")])
+    for params, exit_day in ((BASELINE, T + 2), (SLOW, T + 3)):
+        trade = go(market, params=params).trades.iloc[0]
+        assert (trade.exit_date, trade.reason) == (day(market.panel, exit_day), "ma60")
+
+
+def test_ma60_twice_resets_above():
+    panel = below_ma60_panel()
+    for i in range(2, 21):  # 진입일 하루만 60일선 아래다
+        put(panel, T + i, close=10_900)
+    trade = go(make_market(panel, [(T, "A0", "20")]), params=SLOW).trades.iloc[0]
+    assert pd.isna(trade.exit_date)
+    for i in (3, 5, 6):  # 이탈, 회복, 이틀 연속 이탈. 20일선보다는 높다
+        put(panel, T + i, close=10_600)
+    assert (panel.close["A0"].rolling(20).mean().iloc[T + 1 : T + 7] <= panel.close["A0"].iloc[T + 1 : T + 7]).all()
+    trade = go(make_market(panel, [(T, "A0", "20")]), params=SLOW).trades.iloc[0]
+    assert (trade.exit_date, trade.reason) == (day(panel, T + 7), "ma60")
+
+
+def test_ma60_twice_close_equal_to_average_resets():
+    trade = go(make_market(make_panel(), [(T, "A0", "20")]), params=SLOW).trades.iloc[0]
+    assert pd.isna(trade.exit_date)
+
+
+def test_ma60_twice_counts_halted_day_without_reclaim():
+    panel = below_ma60_panel()
+    put(panel, T + 2, volume=0)  # 20일선 규칙처럼 정지일 종가도 하루로 센다
+    trade = go(make_market(panel, [(T, "A0", "60")]), params=SLOW).trades.iloc[0]
+    assert (trade.exit_date, trade.reason) == (day(panel, T + 3), "ma60")
+
+
+def test_ma60_twice_keeps_stop_and_ma20():
+    panel = make_panel()
+    put(panel, T + 3, close=9_500)
+    trade = go(make_market(panel, [(T, "A0", "20")]), params=SLOW).trades.iloc[0]
+    assert (trade.exit_date, trade.reason) == (day(panel, T + 4), "stop")
+
+    panel = above_ma60_panel()
+    for i in (3, 5, 6):
+        put(panel, T + i, close=9_900)
+    trade = go(make_market(panel, [(T, "A0", "20")]), params=SLOW).trades.iloc[0]
+    assert (trade.exit_date, trade.reason) == (day(panel, T + 7), "ma20")
+
+
+# 4. 전체 성질
 
 
 def test_hand_calculated_scenario():
@@ -651,15 +804,18 @@ SEEDS = range(6)
 START = 80
 
 
-@pytest.fixture(scope="module", params=SEEDS)
+@pytest.fixture(scope="module", params=[(seed, params) for params in (BASELINE, ALL) for seed in SEEDS],
+                ids=lambda x: f"{'기준안' if x[1] == BASELINE else '모두 켬'}-{x[0]}")
 def random_run(request):
-    market = random_market(request.param)
-    return market, go(market, START, 399)
+    seed, params = request.param
+    market = random_market(seed)
+    return market, go(market, START, 399, params), params
 
 
 def test_random_covers_the_rules(random_run):
-    _, result = random_run
-    assert set(result.orders.status) == {"filled", "gap", "untradable"}
+    _, result, params = random_run
+    assert {"filled", "gap"} <= set(result.orders.status)
+    assert "untradable" in set(result.orders.status) or params != BASELINE  # 규칙을 켜면 우연히 없는 자료가 하나 있다
     assert result.orders["add"].any()
     assert result.trades.exit_date.notna().sum() > 20
     assert {"holding_corr", "candidate_corr", "account", "trade", "loss"} <= set(result.skips.reason)
@@ -667,7 +823,7 @@ def test_random_covers_the_rules(random_run):
 
 def test_ledger_balances_every_day(random_run):
     """현금과 평가액을 주문·거래 기록만으로 다시 계산해 맞춘다."""
-    market, result = random_run
+    market, result, _ = random_run
     nav = result.nav.set_index("date")
     assert (nav.nav - nav.cash - nav.stock).abs().max() < 1
     assert nav.cash.min() >= 0
@@ -695,7 +851,7 @@ def test_ledger_balances_every_day(random_run):
 
 def test_limits_hold_after_reservation(random_run):
     """판단일마다 보유분과 주문을 더해 네 한도와 유동성·현금을 확인한다."""
-    market, result = random_run
+    market, result, _ = random_run
     panel, nav = market.panel, result.nav.set_index("date")
     close = panel.close.ffill()
     for decided, orders in result.orders.groupby("decided"):
@@ -705,7 +861,7 @@ def test_limits_hold_after_reservation(random_run):
         amount = {code: filled[(filled.code == code) & (filled.date >= entry)].units.sum() * close.at[decided, code]
                   for code, entry in zip(opened.code, opened.entry_date)}
         new = orders.set_index("code")
-        new = new.shares * panel.raw_close.loc[decided, new.index]
+        new = new.units * new["limit"]
         amount = pd.Series(amount, dtype=float).add(new, fill_value=0)
         sector = amount.groupby(panel.sector.loc[decided, amount.index].to_numpy()).sum()
         risk = (orders.units * (orders["limit"] - orders.stop)).to_numpy()
@@ -719,11 +875,11 @@ def test_limits_hold_after_reservation(random_run):
 
 
 def test_no_look_ahead(random_run):
-    market, full = random_run
+    market, full, params = random_run
     last = market.panel.close.index[300]
     cut = Market(market.panel.cut(last), market.areas[market.areas.date <= last],
                  *(table.loc[:last] for table in (market.sig20, market.sig60, market.stop)), market.earnings)
-    short = go(cut, START, 300)
+    short = go(cut, START, 300, params)
 
     def same(a, b):
         pd.testing.assert_frame_equal(a.reset_index(drop=True), b.reset_index(drop=True), check_dtype=False, check_exact=True)

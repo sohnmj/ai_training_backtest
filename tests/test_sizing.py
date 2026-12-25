@@ -1,9 +1,10 @@
 import math
 
+import pandas as pd
 import pytest
 
 from bt.config import load_rules
-from bt.sizing import buy_amount, shares
+from bt.sizing import TICKS_NEW, TICKS_OLD, buy_amount, limit_price, shares
 
 RULES = load_rules()
 
@@ -82,3 +83,29 @@ def test_shares_floor():
     assert shares(4_999_999.99, 10_000) == 499
     assert shares(9_999, 10_000) == 0
     assert shares(0, 10_000) == 0
+
+
+OLD, NEW = pd.Timestamp("2023-01-24"), pd.Timestamp("2023-01-25")
+
+
+@pytest.mark.parametrize("raw, old, new", [  # 종가 × 1.01을 내린 값. 구간은 올린 뒤의 값으로 정한다
+    (50, 50, 50),                    # 한 호가가 1%보다 크면 종가 그대로다
+    (989, 998, 998), (995, 1_000, 1_004),
+    (1_503, 1_515, 1_518), (1_980, 1_995, 1_999), (1_981, 2_000, 2_000),
+    (4_950, 4_995, 4_995), (4_955, 5_000, 5_000),
+    (9_900, 9_990, 9_990), (9_910, 10_000, 10_000),
+    (15_030, 15_150, 15_180), (19_800, 19_950, 19_990), (19_810, 20_000, 20_000),
+    (49_500, 49_950, 49_950), (49_550, 50_000, 50_000),
+    (99_000, 99_900, 99_900), (99_100, 100_000, 100_000),
+    (100_700, 101_500, 101_700), (198_000, 199_500, 199_900), (198_100, 200_000, 200_000),
+    (495_000, 499_500, 499_500), (495_500, 500_000, 500_000), (1_000_000, 1_010_000, 1_010_000),
+])
+def test_limit_price_uses_tick_of_order_day(raw, old, new):
+    assert (limit_price(raw, OLD), limit_price(raw, NEW)) == (old, new)
+
+
+def test_limit_price_has_no_float_error():
+    for raw in [*range(1, 60_000), *range(60_000, 1_200_000, 100)]:
+        for day, ticks in ((OLD, TICKS_OLD), (NEW, TICKS_NEW)):
+            tick = next(t for top, t in ticks if raw * 101 < top * 100)
+            assert limit_price(float(raw), day) == raw * 101 // (100 * tick) * tick
