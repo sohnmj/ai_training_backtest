@@ -51,10 +51,11 @@ def pick(rows, quarter, spec):
     hit = [r for r in pool if r["account_id"].split("_", 1)[-1] in ids]
     if not hit and name:
         hit = [r for r in pool if re.match(name, re.sub(r"\s", "", r["account_nm"]))]
-    if not hit:
-        return np.nan, np.nan
-    r = hit[0]
-    if sheets == BS or quarter == 4:
+    return amounts(hit[0], quarter) if hit else (np.nan, np.nan)
+
+
+def amounts(r, quarter):
+    if r["sj_div"] == "BS" or quarter == 4:
         return number(r, "thstrm_amount"), number(r, "frmtrm_amount")
     if r["sj_div"] == "CF":  # 현금흐름표는 분기 보고서도 누적으로 적는다
         return number(r, "thstrm_amount"), number(r, "frmtrm_amount", "frmtrm_q_amount")
@@ -63,13 +64,28 @@ def pick(rows, quarter, spec):
     return number(r, "thstrm_add_amount"), number(r, "frmtrm_add_amount")
 
 
-def ttm(reports, year, q, spec):
+def pick_interest(rows, quarter, spec):
+    """이자는 보고서마다 부호가 달라 절댓값으로 읽는다. 이자지급은 영업·재무·투자에 나눠 적기도 해 모두 더한다."""
+    if spec is INTEREST["int_expense"]:
+        return tuple(map(abs, pick(rows, quarter, spec)))
+    _, ids, name = spec
+    lines = []
+    for r in rows:
+        label = re.sub(r"\s", "", r["account_nm"])
+        if (r["sj_div"] == "CF" and (r["account_id"].split("_", 1)[-1] in ids or re.match(name, label))
+                and "수취" not in label and r not in lines):  # 이자수취에 이자지급 계정을 붙인 보고서가 있다
+            lines.append(r)
+    pairs = pd.DataFrame([amounts(r, quarter) for r in lines], columns=["now", "before"], dtype=float).abs()
+    return tuple(pairs.sum(min_count=1))  # 한 줄만 빈칸이면 0으로 본다
+
+
+def ttm(reports, year, q, spec, read=pick):
     """(최근 4개 분기 합계, 그 전년 동기 합계)"""
-    now = pick(reports[year, q]["rows"], q, spec)
+    now = read(reports[year, q]["rows"], q, spec)
     if q == 4:
         return now
-    full = pick(reports[year - 1, 4]["rows"], 4, spec)
-    before = pick(reports[year - 1, q]["rows"], q, spec)
+    full = read(reports[year - 1, 4]["rows"], 4, spec)
+    before = read(reports[year - 1, q]["rows"], q, spec)
     return full[0] + now[0] - now[1], full[1] + now[1] - before[1]
 
 
@@ -88,8 +104,8 @@ def metrics(reports, year, q):
         assets = debt = np.nan
     interest, source = np.nan, None
     for name, spec in INTEREST.items():
-        x = abs(ttm(reports, year, q, spec)[0])
-        if not np.isnan(x):
+        x = ttm(reports, year, q, spec, pick_interest)[0]
+        if x >= 0:  # 합계가 음수면 보고서끼리 기준이 달라 쓸 수 없다
             interest, source = x, name
             break
     sales, prev_sales = (x if x > 0 else np.nan for x in v["sales"])
@@ -114,13 +130,14 @@ def metrics(reports, year, q):
     }
 
 
-def build(reports, filings) -> pd.DataFrame:
-    """reports는 {종목: {(연도, 분기): 재무제표 json}}, filings는 정기공시 목록."""
+def build(reports, filings, established) -> pd.DataFrame:
+    """reports는 {종목: {(연도, 분기): 재무제표 json}}, filings는 정기공시 목록, established는 {종목: 설립일}."""
     f = filings[["stock_code", "report_nm", "rcept_no"]].copy()
     f["date"] = pd.to_datetime(filings["rcept_dt"])
     f["period"] = f["report_nm"].str.extract(r"^(?:\[[^\]]*\])?((?:사업|반기|분기)보고서 \(\d{4}\.\d\d\))")[0]
     f = f.dropna(subset="period").sort_values(["date", "rcept_no"])
-    filed = {no: (period, date) for no, period, date in zip(f.rcept_no, f.period, f.date)}
+    # 정정본을 최초 접수일로 올려 둔 목록이 있어, 접수번호의 날짜가 더 늦으면 그날로 본다
+    filed = {no: (period, max(date, pd.Timestamp(no[:8]))) for no, period, date in zip(f.rcept_no, f.period, f.date)}
     f = f.drop_duplicates(["stock_code", "period"])
     first = {(code, period): (no, date) for code, period, no, date in zip(f.stock_code, f.period, f.rcept_no, f.date)}
 
@@ -139,7 +156,7 @@ def build(reports, filings) -> pd.DataFrame:
                 continue
             first_no, first_date = first.get((code, want), (no, date))
             good[year, q] = rec
-            info[year, q] = end, first_date, date, no != first_no
+            info[year, q] = end, first_date, date, no != first_no or date > first_date
         for year, q in sorted(good):
             need = needed(year, q)
             if any(k not in good for k in need) or len({good[k]["fs"] for k in need}) > 1:
@@ -149,7 +166,14 @@ def build(reports, filings) -> pd.DataFrame:
             foreign = {k >= FOREIGN.get(code, (9999, 1)) for k in need}
             if len(foreign) > 1:
                 continue
+            # 설립 첫해는 12개월이 아니다. 1월 초에 세운 회사는 그해 전체로 본다
+            begin = info[year, q][0] + pd.Timedelta(days=1) - pd.DateOffset(years=1)
+            whole_from = established[code] - pd.Timedelta(days=4)
+            if whole_from > begin:
+                continue
             m = metrics(good, year, q)
+            if whole_from > begin - pd.DateOffset(years=1):
+                m |= {"rev_growth": np.nan, "margin_change": np.nan}
             if foreign == {True}:  # 비율은 맞지만 금액은 원화가 아니다
                 m |= {"net_income": np.nan, "op_income": np.nan, "equity": np.nan}
             end, first_pub = info[year, q][:2]
@@ -173,7 +197,9 @@ def main() -> None:
         code, year, q = path.stem.split("_")
         if code in reports:
             reports[code][int(year), int(q)] = json.loads(path.read_text(encoding="utf-8"))
-    fin = build(reports, pd.read_parquet(ROOT / "data" / "filings_A.parquet"))
+    company = ROOT / "data" / "raw" / "dart" / "company"
+    established = {code: pd.Timestamp(json.loads((company / f"{code}.json").read_text(encoding="utf-8"))["est_dt"]) for code in reports}
+    fin = build(reports, pd.read_parquet(ROOT / "data" / "filings_A.parquet"), established)
     fin.to_parquet(ROOT / "data" / "finance.parquet", index=False)
     print(f"{fin.code.nunique()}종목, {len(fin)}줄")
 

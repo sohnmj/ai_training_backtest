@@ -39,10 +39,10 @@ NOS = {(2023, 1): "20230515000001", (2023, 2): "20230814000001", (2023, 3): "202
 FILINGS = [filing(no, *key) for key, no in NOS.items()]
 
 
-def table(reports=None, extra=(), code="000001", filings=FILINGS):
+def table(reports=None, extra=(), code="000001", filings=FILINGS, established="2000-01-01"):
     files = {key: report(no) for key, no in NOS.items()} | (reports or {})
     files = {key: rec for key, rec in files.items() if rec}
-    return build({code: files}, pd.DataFrame([*filings, *extra]).assign(stock_code=code))
+    return build({code: files}, pd.DataFrame([*filings, *extra]).assign(stock_code=code), {code: pd.Timestamp(established)})
 
 
 def picked(fin, day):
@@ -115,6 +115,15 @@ def test_receipt_date_from_list_then_number():
     assert row(table(filings=unlisted), "2024-03-31").usable_after == pd.Timestamp("2024-05-15")
 
 
+def test_later_of_list_and_number_dates():
+    # 정정본인데 목록에는 최초 접수일로 올라온 공시가 있다. 제목에 정정 표시도 없고 최초 접수분은 목록에 없다
+    late = "20240701000009"
+    listed = [f for f in FILINGS if f["rcept_no"] != NOS[2024, 1]] + [filing(late, 2024, 1, date="20240515")]
+    first = row(table({(2024, 1): report(late)}, filings=listed), "2024-03-31")
+    assert (first.first_pub, first.usable_after) == (pd.Timestamp("2024-05-15"), pd.Timestamp("2024-07-01"))
+    assert first.corrected
+
+
 def test_deadline_extension_is_not_first_filing():
     notice = {"stock_code": "000001", "report_nm": "분기보고서제출기한연장신고서 (2024.03)", "rcept_no": "20240510000001", "rcept_dt": "20240510"}
     first = row(table(extra=[notice]), "2024-03-31")
@@ -144,6 +153,62 @@ def test_interest_paid_fallback():
     assert r.interest_cover == pytest.approx(10 / 2) and r.interest_source == "int_expense"
     r = row(table({(2023, 4): report(NOS[2023, 4], expense=None)}), "2023-12-31")
     assert np.isnan(r.interest_cover) and pd.isna(r.interest_source)
+
+
+def paid_line(activity, now, before, name="이자의 지급", account=None):
+    return {"sj_div": "CF", "account_id": account or f"ifrs-full_InterestPaidClassifiedAs{activity}Activities", "account_nm": name,
+            "thstrm_amount": now, "frmtrm_amount": before}
+
+
+def with_lines(no, *lines, **amounts):
+    rec = report(no, **{"expense": None} | amounts)
+    rec["rows"] += lines
+    return rec
+
+
+def test_interest_paid_sums_lines():
+    # 2023년 4+(-1)+3=8, 2024년 1분기 0+2=2, 전년 1분기 1+빈칸=1 → 8+2-1=9. 영업이익 10+10-10=10
+    # 같은 줄이 두 번 나오면 한 번만, 표준계정이 이자지급으로 잘못 붙은 이자수취는 더하지 않는다
+    fin = table({
+        (2023, 4): with_lines(NOS[2023, 4], paid_line("Operating", "4", "4"), paid_line("Investing", "-1", ""),
+                              paid_line("", "3", "3", account="-표준계정코드 미사용-"), paid_line("Operating", "4", "4"),
+                              paid_line("Operating", "50", "50", name="이자수취")),
+        (2024, 1): with_lines(NOS[2024, 1], paid_line("Investing", "0", "1"), paid_line("Financing", "2", ""))})
+    assert row(fin, "2023-12-31").interest_cover == pytest.approx(10 / 8)
+    assert row(fin, "2024-03-31").interest_cover == pytest.approx(10 / 9)
+
+
+def test_interest_signs():
+    # 보고서마다 부호가 달라도 각각 절댓값으로 바꿔 더한다: 5+3-2=6
+    fin = table({(2023, 4): report(NOS[2023, 4], expense=(-5, 5)), (2024, 1): report(NOS[2024, 1], expense=(3, -2))})
+    assert row(fin, "2024-03-31").interest_cover == pytest.approx(10 / 6)
+
+
+def test_negative_interest_total_is_missing():
+    # 이자비용 1+1-4=-2는 쓸 수 없다. 이자지급 5+5-5=5가 있으면 그것을 쓴다
+    broken = {(2023, 4): report(NOS[2023, 4], expense=(1, 1)), (2024, 1): report(NOS[2024, 1], expense=(1, 4))}
+    r = row(table(broken), "2024-03-31")
+    assert np.isnan(r.interest_cover) and pd.isna(r.interest_source)
+    paid = {key: report(NOS[key], expense=rec, paid=(5, 5)) for key, rec in {(2023, 4): (1, 1), (2024, 1): (1, 4)}.items()}
+    r = row(table(paid), "2024-03-31")
+    assert r.interest_cover == pytest.approx(10 / 5) and r.interest_source == "int_paid"
+
+
+def test_partial_first_year():
+    def growth_missing(established):
+        fin = table(established=established)
+        missing = fin.rev_growth.isna()
+        assert (missing == fin.margin_change.isna()).all() and fin[["roa", "op_margin"]].notna().all().all()
+        return dict(zip(fin.period_end.dt.strftime("%Y-%m"), missing))
+
+    # 2023년 결산의 전년은 2022.01부터, 2024년 2분기의 전년은 2022.07부터
+    assert growth_missing("2022-01-05") == {"2023-12": False, "2024-03": False, "2024-06": False}
+    assert growth_missing("2022-01-06") == {"2023-12": True, "2024-03": False, "2024-06": False}
+    assert growth_missing("2022-05-02") == {"2023-12": True, "2024-03": True, "2024-06": False}
+    assert growth_missing("2023-01-05") == {"2023-12": True, "2024-03": True, "2024-06": True}
+    # 최근 4분기가 설립 전에서 시작하면 줄이 없다
+    assert growth_missing("2023-01-06") == {"2024-03": True, "2024-06": True}
+    assert growth_missing("2023-05-02") == {"2024-06": True}
 
 
 @pytest.mark.parametrize("op, cover", [((10, 10), np.inf), ((0, 10), -np.inf), ((-1, 10), -np.inf), (None, np.nan)])
