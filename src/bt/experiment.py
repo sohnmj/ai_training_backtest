@@ -107,9 +107,12 @@ def survives_cost(p: Params) -> bool:
 
 
 def commit() -> str:
-    """현재 커밋. 커밋하지 않은 수정이 있으면 -dirty가 붙는다."""
-    command = ["git", "describe", "--always", "--dirty", "--abbrev=40", "--exclude=*"]
-    return subprocess.run(command, cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
+    """현재 커밋. src나 config.toml에 커밋하지 않은 내용이 있으면(추가하지 않은 파일 포함) -dirty가 붙는다."""
+    def git(*args):
+        return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
+
+    changed = git("status", "--porcelain", "--untracked-files=all", "--", "src", "config.toml")
+    return git("rev-parse", "HEAD") + ("-dirty" if changed else "")
 
 
 def collected() -> str:

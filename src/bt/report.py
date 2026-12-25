@@ -2,6 +2,7 @@
 
 2024년까지의 결과만 쓴다. 저장한 원장이 없으면 계산한다.
 """
+from collections import defaultdict
 from dataclasses import replace
 from types import SimpleNamespace
 
@@ -9,11 +10,13 @@ import pandas as pd
 
 from bt.config import BASELINE, ROOT, grid_stage1, load_rules
 from bt.experiment import (END, FINAL, HIGH_COST, SPLITS, STAGE2, STAGE3, collected, commit, cost_gate, run_params,
-                           runs_folder, search, survives_cost, version)
+                           search, survives_cost, version)
 from bt.ledger import FINAL_CUT
 from bt.metrics import account_metrics, total_return, trade_metrics
 from bt.panel import load_panel
 from bt.selection import HALVES, gate, neighbors_of, period, summarize
+from bt.signals import traded
+from bt.sizing import buy_amount, shares
 
 YEARS = [2022, 2023, 2024]
 CONDITIONS = {"median": "중앙값 +0.10%p", "mdd": "최대낙폭", "low10": "하위 10%", "consistency": "구간 일관성", "violations": "위반 0건", "neighbors": "이웃 값"}
@@ -24,6 +27,8 @@ REASONS = {  # 원장이 신호를 거르는 순서
     "distance": "손절 거리 8% 초과", "liquidity": "유동성 한도", "sector": "업종 한도", "account": "계좌 위험 한도",
     "name": "종목 한도", "trade": "거래당 위험 한도", "cash": "현금 부족",
     "gap": "시가 갭(시가가 전일 종가보다 높음)", "untradable": "거래정지·시가 없음", "filled": "체결"}
+
+SIZE_LIMITS = ["trade", "account", "name", "sector", "liquidity", "cash"]
 
 
 def pct(value, digits=2) -> str:
@@ -69,6 +74,39 @@ def gap_returns(orders, panel, n) -> pd.Series:
     return pd.Series(found, dtype=float)
 
 
+def size_limits(result, panel, params) -> pd.Series:
+    """주문마다 수량을 정한 한도. 원장이 남기지 않으므로 판단일의 계좌를 되살려 다시 계산하고, 수량이 원장과 다르면 멈춘다."""
+    rules, close, median = load_rules(), panel.close.ffill(), traded(panel, "turnover").shift().rolling(20).median()
+    nav, trades, orders = result.nav.set_index("date"), result.trades, result.orders
+    fills = orders[orders.status == "filled"]
+    found = {}
+    for day, group in orders.groupby("decided"):
+        now, amounts, risks, sectors = nav.loc[day], defaultdict(float), defaultdict(float), defaultdict(float)
+        for t in trades[(trades.entry_date <= day) & ~(trades.exit_date <= day)].itertuples():
+            own = fills[(fills.code == t.code) & fills.date.between(t.entry_date, day)]
+            price = close.at[day, t.code]
+            amounts[t.code] = own.units.sum() * price
+            risks[t.code] = own.units.sum() * max(price - own.stop.iloc[-1], 0)
+            sectors[panel.sector.at[day, t.code]] += amounts[t.code]
+        cash, risk, side = now.cash, now.planned_risk, params.roundtrip_cost / 2
+        for o in group.itertuples():  # 주문 표는 순위대로다
+            sector, raw, distance = panel.sector.at[day, o.code], panel.raw_close.at[day, o.code], (o.limit - o.stop) / o.limit
+            most, found[o.Index] = buy_amount(now.nav, distance, params.account_risk, risks[o.code], risk, amounts[o.code],
+                                              sectors[sector], median.at[day, o.code], cash, side, rules)
+            if shares(most, raw) != o.shares:
+                raise ValueError(f"원장과 다른 수량: {day:%Y-%m-%d} {o.code} {shares(most, raw)} != {o.shares}")
+            amount = o.shares * raw
+            cash, risk = cash - amount * (1 + side), risk + amount * distance
+            sectors[sector] += amount
+    return pd.Series(found, dtype=object).reindex(orders.index)
+
+
+def holding_days(trades, days) -> pd.Series:
+    """매수일부터 매도일까지의 거래일 수. 판 거래만 센다."""
+    done = trades.dropna(subset="exit_date")
+    return pd.Series(days.get_indexer(done.exit_date) - days.get_indexer(done.entry_date), dtype=float)
+
+
 def account_row(result, halves) -> list[str]:
     s, m = summarize(result, halves), account_metrics(result, *period(halves))
     # 창 지표는 채택 판정과 같게 반년 안에서 완결된 창만 모아 계산한다
@@ -81,10 +119,47 @@ def account_row(result, halves) -> list[str]:
 ACCOUNT = ["누적수익률", "최대낙폭", "10일 중앙값", "오른 창", "하위 10% 평균", "무매수 창", "겹치지 않는 창 중앙값", "평균 주식 비중", "회전율", "매수 체결", "한도 위반"]
 
 
+def judged(p, results, halves) -> dict[str, bool]:
+    return gate(results[BASELINE], results[p], [results[n] for n in neighbors_of(p)], halves)
+
+
 def gate_row(p, results, halves) -> list[str]:
-    near = neighbors_of(p)
-    passed = gate(results[BASELINE], results[p], [results[n] for n in near], halves)
-    return ["해당 없음" if name == "neighbors" and not near else "○" if passed[name] else "×" for name in CONDITIONS]
+    passed = judged(p, results, halves)
+    return ["해당 없음" if name == "neighbors" and not neighbors_of(p) else "○" if passed[name] else "×" for name in CONDITIONS]
+
+
+def condition_note(passed, different) -> str:
+    """통과 표에서 읽은 문장. passed는 기준안을 뺀 {설정: 조건별 통과}, different는 {설정: 기준안과 다른 거래 수}.
+
+    모두 중앙값에서 걸린 것이 아니면 멈춘다.
+    """
+    if any(row["median"] for row in passed.values()):
+        raise ValueError("중앙값 조건을 통과한 설정이 있어 보고서의 결론 문장을 다시 써야 한다")
+    failed = {p: [name for name in CONDITIONS if not row[name]] for p, row in passed.items() if p.cut <= FINAL_CUT}
+    only = [p for p, names in failed.items() if names == ["median"]]
+    fewest = min(map(len, failed.values()))
+    near = ", ".join(f"{label(p)}(탈락: {', '.join(CONDITIONS[x] for x in names)}; 기준안과 다른 거래 {different[p]}건)" for p, names in failed.items() if len(names) == fewest)
+    return (f"선택할 수 있는 설정(문턱 60점 이하) {len(failed)}개 가운데 중앙값을 빼고 나머지 조건을 "
+            f"모두 통과한 설정은 {f'{len(only)}개다' if only else '없다'}. 탈락한 조건이 가장 적은 것은 {near}이다.")
+
+
+def high_cut_note(rows) -> str:
+    """선택 대상이 아닌 65~75점 설정의 설명. rows는 {설정: (누적수익률, 신규 매수)}."""
+    base, bought = rows[BASELINE]
+
+    def describe(group):
+        returns, buys = zip(*group.values())
+        return f"설정 {len(group)}개는 신규 매수가 {min(buys)}~{max(buys)}건(기준안 {bought}건)이고 누적수익률은 {pct(min(returns))}~{pct(max(returns))}다."
+
+    few = {p: x for p, x in rows.items() if p.cut >= 70}
+    many = {p: x for p, x in rows.items() if p.cut == 65}
+    if any(x[0] < base for x in few.values()):
+        raise ValueError("70점 이상에서 기준안보다 더 잃은 설정이 있어 보고서의 문장을 다시 써야 한다")
+    worse = [label(p) for p, x in many.items() if x[0] < base]
+    return (f"- 문턱 70~75점 {describe(few)} 거의 사지 않아 적게 잃은 것이므로 좋은 문턱이라는 근거가 아니다.\n"
+            f"- 문턱 65점 {describe(many)} "
+            + (f"문턱을 높인다고 늘 덜 잃은 것도 아니다. {', '.join(worse)}는 기준안보다 더 잃었다. " if worse else "")
+            + "65점 이상은 최종 심사 문턱 60점보다 높아 처음부터 선택 대상이 아니었다.")
 
 
 def trade_rows(name, result, market, start, end) -> list[list]:
@@ -120,6 +195,9 @@ def conclusion(best, results, market) -> str:
     nav = base.nav.set_index("date").nav
     wins, s = pd.concat(summarize(base, FINAL).wins), summarize(base, FINAL)
     returns = {p: total_return(results[p].nav.set_index("date").nav, start, end) for p in results}
+    passed = {p: judged(p, results, FINAL) for p in others}
+    traded_on = {p: set(zip(r.trades.entry_date, r.trades.code)) for p, r in results.items()}
+    different = {p: len(traded_on[p] ^ traded_on[BASELINE]) for p in others}
     best_median = max(summarize(results[p], FINAL).median - s.median for p in others)
     most_up = max((pd.concat(summarize(r, FINAL).wins) > 0).mean() for r in results.values())
     count = sum(entries(base)[2:])
@@ -127,11 +205,19 @@ def conclusion(best, results, market) -> str:
     top = max(allowed, key=allowed.get)
     n_top = sum(entries(results[top])[2:])
     m = account_metrics(base, start, end)
+    bought = base.trades[base.trades.entry_date.between(start, end)]
+    gross = bought.pnl.sum() + bought.cost.sum()
+    segment_nav = nav.loc[:end]
+    change = segment_nav.iloc[-1] - segment_nav.loc[:start].iloc[-1]
+    if abs(bought.pnl.sum() - change) > 1 or not gross < -bought.cost.sum():
+        raise ValueError("구간의 손익이 거래 손익과 다르거나 비용이 더 커서 보고서의 문장을 다시 써야 한다")
     return f"""- **네 가지 값 모두 기준안을 유지한다.** 배점 40·30·30, 조사 문턱 60점, 시가총액 3,000억 원, 계좌 한도 2.50%다. 비교한 {len(others)}개 설정 가운데 채택 조건을 모두 통과한 것이 없었다.
 - **기준안이 가장 좋다는 뜻은 아니다.** 더 낫다고 볼 증거를 찾지 못했다는 뜻이다. 기준안도 2023~2024년에 {pct(returns[BASELINE])}로 돈을 잃었고, 같은 기간 코스피는 {pct(total_return(market.panel.kospi, start, end))}였다. 기준안은 평균적으로 순자산의 {pct(m['avg_stock'], 1)}만 주식으로 들고 있었으므로 지수와 바로 견줄 수는 없다.
 - **모든 후보가 '10일 중앙값이 0.10%p 이상 높을 것'에서 걸렸다.** 기준안의 중앙값은 {pct(s.median, 3)}이고 가장 많이 나아진 설정도 {best_median * 100:+.3f}%p였다. 중앙값이 0보다 크려면 오른 창이 절반을 넘어야 하는데, 오른 창이 가장 많은 설정도 {pct(most_up, 1)}뿐이다. 기준안의 창은 오른 것 {pct((wins > 1e-12).mean(), 1)}, 내린 것 {pct((wins < -1e-12).mean(), 1)}, 내내 현금이라 그대로인 것 {pct((wins.abs() <= 1e-12).mean(), 1)}다. 현금으로 있는 날이 많은 계좌에서는 이 조건이 설정 사이의 작은 차이를 가려내지 못한다.
+- **중앙값 조건 때문에만 탈락한 것도 아니다.** {condition_note(passed, different)}
 - **차이는 작고 거래 수가 적다.** 2023~2024년 신규 매수는 기준안이 {count}건이다. 최종 후보가 될 수 있는 설정(문턱 60점 이하) 중 누적수익률이 가장 높은 것은 {label(top)}의 {pct(allowed[top])}(신규 매수 {n_top}건)로, 기준안과 {(allowed[top] - returns[BASELINE]) * 100:.2f}%p 차이다. 거래 몇 건의 결과로 뒤바뀔 수 있는 크기다.
-- 문턱 65~75점은 손실이 더 작지만 거래를 거의 하지 않은 결과다. 최종 심사 문턱이 60점이라 처음부터 선택 대상이 아니었다.
+{high_cut_note({p: (returns[p], sum(entries(results[p])[2:])) for p in results if p == BASELINE or p.cut > FINAL_CUT})}
+- **기준안의 손실은 주가 손실이 더 크고 비용이 이를 키웠다.** 2023~2024년에 산 {len(bought)}건은 비용을 빼기 전에 {gross / 1e4:+,.0f}만 원, 비용 {bought.cost.sum() / 1e4:,.0f}만 원을 빼면 {bought.pnl.sum() / 1e4:+,.0f}만 원이다. 비용을 뺀 뒤 이익이 난 거래는 {(bought.pnl > 0).sum()}건이다.
 - 기준안의 신규 매수는 {nav.index[0].year}~2024년을 모두 합쳐도 {sum(entries(base))}건이고, 이 중 2022년은 {sum(entries(base)[:2])}건뿐이다."""
 
 
@@ -190,10 +276,17 @@ def build() -> str:
     limited = ["시가 갭(시가가 전일 종가보다 높음)", "손절 거리 8% 초과", "유동성 한도", "업종 한도", "계좌 위험 한도", "종목 한도", "점수 없음"]
     blocks = table(["실험", "설정", "신호 합계", "체결", *limited],
                    [[ids[p], label(p), *(f.loc[["신호 합계", "체결", *limited]].sum(axis=1))] for p in stages for f in [funnel(results[p])]])
+    filled = base.orders[base.orders.status == "filled"].assign(size=size_limits(base, panel, BASELINE))
+    sized = pd.DataFrame({y: filled["size"][filled.date.dt.year == y].value_counts() for y in YEARS}).reindex(SIZE_LIMITS).fillna(0).astype(int)
+    sizes = table(["수량을 정한 한도", *YEARS, "합계"], [[REASONS[k], *row, sum(row)] for k, *row in sized.itertuples()])
+    recent = filled[filled.date.between(start, end)]
+    share = recent.units * recent.limit / base.nav.set_index("date").nav[recent.decided].to_numpy()
+    held = holding_days(base.trades[base.trades.entry_date.between(start, end)], panel.close.index)
     risk = base.nav.planned_risk / base.nav.nav
     gaps = table(["거래일", "관측 수", "평균", "중앙값"], [[f"{n}일째", len(x), pct(x.mean()), pct(x.median())] for n in (5, 10) for x in [gap_returns(base.orders, panel, n)]])
     violated = [ids[p] for p, r in (results | results_cost).items() if r.violations]
-    runs = len(list(runs_folder().glob("*.pkl")))
+    fin = pd.read_parquet(ROOT / "data" / "finance.parquet", columns=["period_end", "interest_source"])
+    interest = fin.interest_source[fin.period_end.between("2021-12-01", "2024-09-30")]
     rules = load_rules()
     listing = table(["실험", "설정"], [[i, label(p)] for p, i in ids.items()])
 
@@ -290,6 +383,13 @@ E01~E24는 배점 4가지와 문턱 6가지를 짝지은 것이고, 그다음은
 - 한도 이름은 **한 주도 살 수 없게 만든** 한도다. 한도 때문에 수량이 줄었지만 산 경우는 들어 있지 않다.
 - **계좌 한도가 매수를 막은 횟수는 기준안 {blocked[BASELINE]}건이고, 모든 설정 중 가장 많은 것이 {max(blocked.values())}건이다.** 보유분의 계획손실 합계는 기준안에서 평균 {pct(risk.mean())}, 최대 {pct(risk.max())}로, 한도인 순자산의 {BASELINE.account_risk:.2%}와 비교된다.
 
+### 산 종목의 수량은 무엇이 정했나 (기준안)
+
+{sizes}
+
+- 위 표의 유동성 한도 0은 "유동성 때문에 한 주도 못 산 적이 없다"는 뜻이지 한도가 작동하지 않았다는 뜻이 아니다. 체결 {len(filled)}건 가운데 {sized.loc["liquidity"].sum()}건은 유동성 한도(하루 거래대금 중앙값의 {rules["liquidity_limit"]:.2%})가 수량을 정했다. 증액도 한 건으로 센다.
+- **평균 주식 비중이 {pct(account_metrics(base, start, end)["avg_stock"], 1)}에 그친 까닭:** 2023~2024년({len(base.nav[base.nav.date.between(start, end)])}거래일)에 {len(recent)}번 샀고, 한 번에 산 금액은 평균 순자산의 {pct(share.mean(), 1)}였으며, 평균 {held.mean():.1f}거래일(중앙값 {held.median():.0f}거래일) 만에 팔았다. 산 횟수가 적고, 한 번에 산 금액이 종목 한도 {rules["name_limit"]:.0%}보다 작고, 금방 팔아 대부분 현금으로 있었다.
+
 ### 설정별 비교
 
 {blocks}
@@ -305,12 +405,13 @@ E01~E24는 배점 4가지와 문턱 6가지를 짝지은 것이고, 그다음은
 {limits()}
 - 일부 회사는 공시 항목 이름이 모호해 순이익이 틀렸을 수 있다. NAVER(035420) 2022년 1분기까지, 미래산업(025560) 2023년 4분기와 2024년 4분기, LS네트웍스(000680) 2022년, 와이투솔루션(011690) 2023년 4분기~2024년 3분기다. 점수 가운데 이익수익률 하나에만 영향을 준다.
 - 전년도 숫자를 다시 썼거나 계산 기준이 섞인 분기는 해당 지표를 비워 두었다. 그 때문에 모든 지표가 갖춰진 비율이 해마다 약 5~9%p 낮아졌다.
+- **이자비용 대신 이자지급액을 쓴 자료가 많다.** 이자비용을 공시하지 않은 보고서는 현금흐름표의 이자지급액으로 이자보상배율을 계산했다. 운용계획서는 이 경우를 미확인으로 두므로 원칙과 다르다(설계 5절). 그대로 빼면 비교할 종목이 거의 남지 않아 정한 처리다. 결산일이 2021년 12월~2024년 9월인 재무자료 {len(interest):,}줄 가운데 {(interest == "int_paid").sum():,}줄({pct((interest == "int_paid").mean(), 1)})이 여기에 해당한다. 점수 가운데 이자보상배율 하나에 영향을 준다.
 - LLM 점수 보정은 넣지 않았다. 여기의 결과는 기본점수만 쓴 가상 계좌다.
 - 2023~2024년은 후보를 고르는 데 쓴 기간이다. 이 기간의 성적은 앞으로의 성적을 보장하지 않는다.
 
 ## 10. 재현 정보
 
-- 원장 실행 {runs}회. 같은 설정은 한 번만 계산해 다시 썼다.
+- 서로 다른 설정 {len(ids)}개를 계산했다(비용 0.50% 포함).
 - 보고서를 만들 때의 마지막 커밋 {commit()}, 코드·자료 내용으로 만든 판본 {version()}
 - 자료 파일을 만든 날 {collected()}, 계산 기간 {panel.close.loc["2022":].index[0]:%Y-%m-%d} ~ {panel.close.index[-1]:%Y-%m-%d}
 - 시작 잔고 {rules["start_cash"]:,}원. 전날 종가를 주문 가격으로 두고 다음 날 시가가 그 이하일 때만 시가에 전량 체결된 것으로 본다.

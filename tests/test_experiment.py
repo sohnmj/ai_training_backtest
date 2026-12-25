@@ -1,14 +1,17 @@
+import subprocess
 import tomllib
 from dataclasses import replace
 
 import pandas as pd
 import pytest
 from conftest import make_audit, make_company, make_fin, make_panel
+from test_ledger import random_market
 
-from bt import experiment, report
-from bt.config import BASELINE
+from bt import experiment, ledger, report
+from bt.config import BASELINE, load_rules
 from bt.experiment import FINAL, SPLITS, freeze, run_params, search, survives_cost
 from bt.ledger import NAV, ORDERS, SKIPS, TRADES, Result
+from bt.sizing import buy_amount, shares
 
 DAYS = pd.bdate_range("2022-01-03", "2024-12-31")
 LIKED = replace(BASELINE, weights=(30, 40, 30), cut=55)
@@ -211,3 +214,84 @@ def test_gap_orders_are_followed_from_limit():
     orders = pd.DataFrame({"date": [day, day, panel.close.index[17]], "code": ["A0", "B0", "A0"], "limit": 10_000.0, "status": ["gap", "filled", "gap"]})
     after = report.gap_returns(orders, panel, 5)
     assert after.tolist() == pytest.approx([0.1])  # 5거래일이 남지 않은 주문은 뺀다
+
+
+def test_commit_marks_uncommitted_source(tmp_path, monkeypatch):
+    monkeypatch.setattr(experiment, "ROOT", tmp_path)
+
+    def git(*args):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=tmp_path, check=True, capture_output=True)
+
+    code = tmp_path / "src" / "a.py"
+    code.parent.mkdir()
+    code.write_text("1")
+    git("init")
+    git("add", ".")
+    git("commit", "-m", "first")
+    clean = experiment.commit()
+    assert len(clean) == 40
+    (tmp_path / "report.md").write_text("보고서는 코드가 아니다", encoding="utf-8")
+    assert experiment.commit() == clean
+    new = tmp_path / "src" / "b.py"
+    new.write_text("2")  # git에 추가하지 않은 파일
+    assert experiment.commit() == f"{clean}-dirty"
+    new.unlink()
+    code.write_text("3")
+    assert experiment.commit() == f"{clean}-dirty"
+
+
+def test_high_cut_note_describes_65_separately():
+    low = replace(BASELINE, weights=(35, 25, 40))
+    rows = {BASELINE: (-0.04, 52), replace(BASELINE, cut=65): (-0.02, 28), replace(low, cut=65): (-0.05, 32),
+            replace(BASELINE, cut=70): (-0.01, 7), replace(BASELINE, cut=75): (0.002, 0)}
+    few, many = report.high_cut_note(rows).splitlines()
+    assert "70~75점" in few and "0~7건" in few and "-1.00%~0.20%" in few and "65점" not in few
+    assert "65점" in many and "28~32건" in many and "-5.00%~-2.00%" in many and "35·25·40 / 65점" in many
+    with pytest.raises(ValueError):  # 70점 이상이 기준안보다 더 잃으면 문장이 틀린다
+        report.high_cut_note(rows | {replace(BASELINE, cut=70): (-0.05, 7)})
+
+
+def test_condition_note_follows_pass_table():
+    ok = dict.fromkeys(report.CONDITIONS, True)
+    near, far = replace(BASELINE, min_marcap=2000e8), replace(BASELINE, cut=50)
+    passed = {near: ok | {"median": False, "consistency": False}, far: dict.fromkeys(report.CONDITIONS, False)}
+    text = report.condition_note(passed, {near: 1, far: 9})
+    assert "모두 통과한 설정은 없다" in text and "2,000억" in text and "50점" not in text and "중앙값 +0.10%p, 구간 일관성; 기준안과 다른 거래 1건" in text
+    assert "모두 통과한 설정은 1개" in report.condition_note(passed | {near: ok | {"median": False}}, {near: 1, far: 9})
+    # 문턱 65점 이상은 선택 대상이 아니라 세지 않는다
+    assert "없다" in report.condition_note(passed | {replace(BASELINE, cut=70): ok | {"median": False}}, {near: 1, far: 9})
+    with pytest.raises(ValueError):
+        report.condition_note(passed | {far: ok}, {near: 1, far: 9})
+
+
+@pytest.mark.parametrize("seed", [0, 1])
+def test_size_limit_of_each_order(seed, monkeypatch):
+    """분할, 증액, 상장폐지가 섞인 자료에서 원장이 실제로 받은 한도 이름과 같아야 한다."""
+    market, used = random_market(seed), []
+
+    def record(*args):
+        used.append(buy_amount(*args))
+        return used[-1]
+
+    placed = []
+
+    def count(amount, price):
+        placed.append(shares(amount, price))
+        return placed[-1]
+
+    monkeypatch.setattr(ledger, "buy_amount", record)
+    monkeypatch.setattr(ledger, "shares", count)
+    days = market.panel.close.index
+    result = ledger.run(market, BASELINE, load_rules(), days[80], days[-1])
+    expected = [reason for (_, reason), n in zip(used, placed) if n]
+    assert result.orders["add"].any() and len(set(expected)) >= 4
+    assert report.size_limits(result, market.panel, BASELINE).tolist() == expected
+    result.orders.loc[0, "shares"] += 1
+    with pytest.raises(ValueError, match="수량"):  # 원장과 다른 수량이면 멈춘다
+        report.size_limits(result, market.panel, BASELINE)
+
+
+def test_holding_days():
+    days = make_panel(20).close.index
+    trades = pd.DataFrame({"entry_date": days[[0, 4, 5]], "exit_date": [days[1], days[14], pd.NaT]})
+    assert report.holding_days(trades, days).tolist() == [1, 10]
