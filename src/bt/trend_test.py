@@ -140,17 +140,39 @@ def trade_table(results, panel, start, end) -> str:
     return table(["설정", "신규 매수", "이익 난 비율", "거래당 평균 손익률", "거래당 중앙값", "평균 보유 거래일", "상위 3건을 뺀 수익률", "가장 많이 번 거래", "그 손익(기간 수익률 중 몫)"], rows)
 
 
-def chip_table(result, panel) -> str:
+def chip_table(result, panel, params) -> str:
     trades = own_trades(result, panel, START, TREND_END)
     strong = dict(zip(zip(result.sizes.decided, result.sizes.code), result.sizes.strong))
     fills = result.orders[(result.orders.status == "filled") & ~result.orders["add"].astype(bool)].set_index(["date", "code"]).decided
     rows = [[CHIPS[t.code], f"{t.entry_date:%Y-%m-%d}", "보유 중" if pd.isna(t.exit_date) else f"{t.exit_date:%Y-%m-%d}",
-             "강한 추세" if strong[fills[t.entry_date, t.code], t.code] else "그 밖", f"{t.units * t.entry_price:,.0f}원", pct(t.ret), won(t.gain),
+             "-" if not params.trend else "강한 추세" if strong[fills[t.entry_date, t.code], t.code] else "그 밖", f"{t.units * t.entry_price:,.0f}원", pct(t.ret), won(t.gain),
              " + ".join(text for key, text in EXITS.items() if key in t.reason.split("+")) if pd.notna(t.exit_date) else "-"]
             for t in trades[trades.code.isin(CHIPS)].itertuples()]
     if not rows:
         return "세 종목을 한 번도 사지 않았다."
     return table(["종목", "산 날", "판 날", "구분", "매수 금액(증액 포함)", "손익률", "손익", "매도 사유"], rows)
+
+
+def same_note(x_name, x, e) -> str:
+    """E가 X와 같은 계좌가 됐을 때의 설명."""
+    if not nav_of(x).equals(nav_of(e)):
+        return ""
+    trail = e.trades.reason.str.contains("trail")
+    alone = int((trail & (e.trades.reason == "trail")).sum())
+    return (f"\n**E의 결과는 {x_name}와 완전히 같다.** {x_name}는 이미 모든 종목을 20일선 2일 이탈로 팔기 때문에 E가 새로 더하는 것은 하락장의 3×ATR 규칙뿐이다. "
+            f"이 규칙은 {int(trail.sum())}번 걸렸고, 이 규칙만으로 판 거래는 {alone}건이다. 나머지는 같은 날 다른 규칙에도 걸려 매도일이 바뀌지 않았다. "
+            "그래서 이 시험으로는 '상황별 손절'이 B, C, D에 도움이 되는지 알 수 없다. 정한 규칙에 따라 그 조합은 계산하지 않았다.\n")
+
+
+def electric_table(settings) -> str:
+    """HD현대일렉트릭을 2024-01-04에 샀는지에 따라 달라진 2023~2024년 수익률."""
+    rows = []
+    for name, p in settings.items():
+        for cost in (p.roundtrip_cost, HIGH_COST):
+            r = run_params(replace(p, roundtrip_cost=cost), TREND_END)
+            bought = ((r.trades.code == "267260") & (r.trades.entry_date == "2024-01-04")).any()
+            rows.append([name, f"{cost:.2%}", "샀다" if bought else "못 샀다", pct(total_return(nav_of(r), *JUDGED["2023~2024"]))])
+    return table(["설정", "비용", "2024-01-04 매수", "2023~2024 수익률"], rows)
 
 
 def lower(values, base) -> str:
@@ -212,7 +234,7 @@ def build() -> str:
     fate = table(["설정", "주문 수", "체결", "시가가 비싸 못 삼", "상한가로 못 삼", "현금 부족으로 못 삼", "거래정지 등", "현금이 모자라 줄여 산 것", "계좌 위험 한도로 막힌 신호"], fates)
     over = table(["설정", "종목 한도", "업종 한도", "계좌 위험 한도", "거래당 위험 한도", "합계(중복 제외)"], overs)
 
-    chips = "\n\n".join(f"### {name}\n\n{chip_table(r, panel)}" for name, r in results.items())
+    chips = "\n\n".join(f"### {name}\n\n{chip_table(r, panel, settings[name])}" for name, r in results.items())
     missed = table(["종목", *settings], [[label, *(", ".join(f"{SKIPPED[k]} {n}" for k, n in r.skips[r.skips.code == code].reason.value_counts().items()) or "-"
                                                  for r in results.values())] for code, label in CHIPS.items()])
 
@@ -262,8 +284,8 @@ def build() -> str:
 
 {pick}
 
-{x_name}을 X로 정했다. {why}.
-
+X는 {x_name}다. {why}.
+{same_note(x_name, results[x_name], results["E"])}
 ## 3. 코스피나 R보다 나쁜 기간
 
 {worse}
@@ -337,6 +359,12 @@ def build() -> str:
 ## 10. 비용을 0.50%로 높였을 때 (참고, 채택 기준 아님)
 
 {high}
+
+### 한 종목을 샀는지에 따라 크게 달라진다
+
+비용만 조금 바꿔도 보유 종목이 달라지고, 그 때문에 크게 오른 종목을 못 사기도 한다. 2024년에 크게 오른 HD현대일렉트릭이 그런 예다. 못 산 경우는 모두 보유 종목과의 상관 한도에 걸렸다.
+
+{electric_table(settings)}
 
 ## 11. 이 결과의 한계
 
