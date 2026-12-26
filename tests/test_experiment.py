@@ -45,7 +45,7 @@ def runs(root, monkeypatch):
         return accounts.get(params, account(0.01))
 
     monkeypatch.setattr(experiment, "run", run)
-    monkeypatch.setattr(experiment, "build_market", lambda min_marcap, end: None)
+    monkeypatch.setattr(experiment, "build_market", lambda min_marcap, end, groups=False: None)
     run.done, run.accounts = done, accounts
     return run
 
@@ -156,7 +156,8 @@ def test_freeze(root, monkeypatch):
     saved = tomllib.loads((root / "frozen.toml").read_text(encoding="utf-8"))
     assert saved["params"] == {"weights": [30, 40, 30], "cut": 55, "min_marcap": 3000e8, "account_risk": 0.025, "roundtrip_cost": 0.0033,
                                "far_stop": False, "limit_up": False, "ma60_twice": False,
-                               "trend": False, "trend_days": 0, "regime": False}
+                               "trend": False, "trend_days": 0, "regime": False,
+                               "halt_fix": False, "modes": False, "groups": False, "overheat": False}
     assert saved["commit"] == "abc123" and saved["data_collected"] == "2026-12-25"
     assert abs(pd.Timestamp(saved["frozen_at"]) - pd.Timestamp.now(tz="Asia/Seoul")) < pd.Timedelta(minutes=1)
     with pytest.raises(FileExistsError):  # 한 번 고정한 설정은 덮어쓰지 않는다

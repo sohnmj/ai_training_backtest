@@ -2,6 +2,7 @@
 
 규칙과 채택 기준은 docs/superpowers/specs/2026-12-26-trend-test.md에 시험 전에 고정했다.
 """
+import math
 import pickle
 from collections import defaultdict
 from dataclasses import replace
@@ -78,10 +79,13 @@ def outcome(best: Params | None, settings) -> str:
     return f"기준을 모두 통과한 설정 중 2022~2026년 수익률 1위는 {name}이다. 설정 고정은 사용자 승인을 따로 받는다."
 
 
-def gap_over(result, panel, params) -> dict[str, int]:
-    """판단일의 계좌에 주문가 대신 체결가를 넣었을 때 한도를 넘는 매수 체결 수. 주문가보다 비싸게 산 것만 센다."""
-    rules = load_rules()
-    name_limit, sector_limit = (0.20, 0.40) if params.trend else (rules["name_limit"], rules["sector_limit"])
+def gap_over(result, panel, params, limits=None) -> dict[str, int]:
+    """판단일의 계좌에 주문가 대신 체결가를 넣었을 때 한도를 넘는 매수 체결 수. 주문가보다 비싸게 산 것만 센다.
+
+    limits(판단일, 종목, 강한 추세)는 그 주문의 한도. 없으면 추세추종 시험의 한도를 쓴다.
+    """
+    fixed = load_rules() | {"account_risk": params.account_risk} | ({"name_limit": 0.20, "sector_limit": 0.40} if params.trend else {})
+    limits = limits or (lambda day, code, strong: fixed | ({"trade_risk": math.inf} if strong else {}))
     close, ma60 = panel.close.ffill(), panel.close.rolling(60).mean().ffill()
     nav, trades = nav_of(result), result.trades
     strong = dict(zip(zip(result.sizes.decided, result.sizes.code), result.sizes.strong))
@@ -104,9 +108,10 @@ def gap_over(result, panel, params) -> dict[str, int]:
             risk[o.code] += o.units * (o.price - (ma60.at[day, o.code] if o.strong else o.stop))
         most = nav[day] + 0.01 / 0.0075  # 원장의 위반 검사와 같은 0.01원의 여유
         for o in group[group.price > group.limit].itertuples():
-            hit = {"종목 한도": name[o.code] > most * name_limit, "업종 한도": sector[panel.sector.at[day, o.code]] > most * sector_limit,
-                   "계좌 위험 한도": sum(risk.values()) > most * params.account_risk,
-                   "거래당 위험 한도": not o.strong and risk[o.code] > most * rules["trade_risk"]}
+            rules = limits(day, o.code, o.strong)
+            hit = {"종목 한도": name[o.code] > most * rules["name_limit"], "업종 한도": sector[panel.sector.at[day, o.code]] > most * rules["sector_limit"],
+                   "계좌 위험 한도": sum(risk.values()) > most * rules["account_risk"],
+                   "거래당 위험 한도": risk[o.code] > most * rules["trade_risk"]}
             for key, over in hit.items():
                 found[key] += bool(over)
             found["합계(중복 제외)"] += any(hit.values())

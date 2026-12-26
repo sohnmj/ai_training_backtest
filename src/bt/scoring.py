@@ -10,6 +10,7 @@ SHARE = {
     "risk": {"downside_vol": 1 / 3, "max_drawdown": 1 / 3, "abs_beta": 1 / 6, "liquidity": 1 / 6},
 }
 LOWER_IS_BETTER = ["debt_ratio", "downside_vol", "max_drawdown", "abs_beta"]
+MIN_GROUP = 10  # 그룹 안 순위를 쓰는 최소 종목 수
 LOOKBACK = 120  # 베타에 일수익률 120개가 필요하다
 
 
@@ -48,17 +49,22 @@ def rank_points(values):
     return (values.rank() - 1) / (n - 1 if n > 1 else np.nan)
 
 
-def points(table) -> pd.DataFrame:
-    """지표가 모두 있는 종목들의 지표별 점수(0~1)."""
-    out = rank_points(table.assign(**{k: -table[k] for k in LOWER_IS_BETTER}))
+def points(table, group=None) -> pd.DataFrame:
+    """지표가 모두 있는 종목들의 지표별 점수(0~1). group(종목별 그룹)이 있으면 재무 지표는 전체 순위와 그룹 안 순위의 평균이다."""
+    better = table.assign(**{k: -table[k] for k in LOWER_IS_BETTER})
+    out = rank_points(better)
+    if group is not None:
+        for _, own in better[FINANCE].groupby(group):
+            if len(own) >= MIN_GROUP:
+                out.loc[own.index, FINANCE] = (out.loc[own.index, FINANCE] + rank_points(own)) / 2
     out["earnings_yield"] = out.earnings_yield.mask(table.earnings_yield <= 0, 0)
     # 무이자는 동점이 여럿이어도 영업흑자면 만점, 아니면 0점이다
     out["interest_cover"] = out.interest_cover.mask(table.interest_cover == np.inf, 1).mask(table.interest_cover == -np.inf, 0)
     return out
 
 
-def area_scores(panel, fin, eligible) -> pd.DataFrame:
-    """date, code, finance, trend, risk(각 0~1). 지표가 하나라도 없는 종목은 순위를 매기기 전에 뺀다."""
+def area_scores(panel, fin, eligible, groups=None) -> pd.DataFrame:
+    """date, code, finance, trend, risk(각 0~1). 지표가 하나라도 없는 종목은 순위를 매기기 전에 뺀다. groups는 날짜×종목 그룹."""
     ok, found = eligible.to_numpy(), []
     for i in range(LOOKBACK, len(ok)):
         if ok[i].sum() < 2:
@@ -66,7 +72,7 @@ def area_scores(panel, fin, eligible) -> pd.DataFrame:
         table = indicators(panel, fin, i, np.flatnonzero(ok[i])).dropna()
         if len(table) < 2:
             continue
-        p = points(table)
+        p = points(table, None if groups is None else groups.iloc[i].loc[table.index].to_numpy())
         areas = {area: p[list(share)].to_numpy() @ list(share.values()) for area, share in SHARE.items()}
         found.append(pd.DataFrame({"date": eligible.index[i], "code": table.index, **areas}))
     if not found:
@@ -75,5 +81,6 @@ def area_scores(panel, fin, eligible) -> pd.DataFrame:
 
 
 def total(areas: pd.DataFrame, weights) -> pd.Series:
-    """0~100. 반올림하지 않는다."""
-    return areas[list(SHARE)] @ np.asarray(weights, dtype=float)
+    """0~100. 반올림하지 않는다. weights는 배점 하나 또는 줄마다의 배점."""
+    weights = np.asarray(weights, dtype=float)
+    return areas[list(SHARE)] @ weights if weights.ndim == 1 else (areas[list(SHARE)] * weights).sum(axis=1)

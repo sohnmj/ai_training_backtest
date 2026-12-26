@@ -117,7 +117,7 @@ def test_top3_exclusion_applies_to_both_accounts():
 def runs(tmp_path, monkeypatch):
     monkeypatch.setattr(experiment, "ROOT", tmp_path)
     monkeypatch.setattr(experiment, "version", lambda: "v1")
-    monkeypatch.setattr(experiment, "build_market", lambda min_marcap, end: None)
+    monkeypatch.setattr(experiment, "build_market", lambda min_marcap, end, groups=False: None)
     monkeypatch.setattr(rule_test, "commit", lambda: "abc123")
     (tmp_path / "results").mkdir()
     done, gains = [], {}

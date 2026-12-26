@@ -12,11 +12,12 @@ from functools import cache
 
 import pandas as pd
 
-from bt.config import BASELINE, PREVIOUS, ROOT, TREND, Params, grid_stage1, load_rules
+from bt.config import BASELINE, PREVIOUS, REGIME, ROOT, TREND, Params, grid_stage1, load_rules
 from bt.earnings import load_calendar
 from bt.ledger import FINAL_CUT, Market, Result, run
 from bt.metrics import max_drawdown, total_return
 from bt.panel import eligible, load_audit, load_panel
+from bt.regime import cyclicality
 from bt.scoring import area_scores
 from bt.selection import EPS, HALVES, choose, gate, items, period
 from bt.signals import signals, stop_line
@@ -36,7 +37,7 @@ DATA = ["krx.parquet", "bars.parquet", "kospi.parquet", "finance.parquet", "audi
 @cache
 def version() -> str:
     """코드와 자료의 내용으로 만든 이름. 하나라도 바뀌면 저장한 결과를 쓰지 않는다."""
-    code = [p for p in sorted((ROOT / "src" / "bt").glob("*.py")) if p.name not in ("report.py", "rule_test.py", "trend_test.py")]
+    code = [p for p in sorted((ROOT / "src" / "bt").glob("*.py")) if p.name not in ("report.py", "rule_test.py", "trend_test.py", "regime_test.py")]
     parts = []
     for paths in ([*code, ROOT / "config.toml"], [ROOT / "data" / name for name in DATA]):
         digest = hashlib.sha256()
@@ -55,10 +56,11 @@ def load_inputs(end):
 
 
 @cache
-def build_market(min_marcap, end) -> Market:
+def build_market(min_marcap, end, groups=False) -> Market:
+    """groups면 재무 지표의 순위에 경기 민감도 그룹 안의 순위를 섞는다."""
     panel, fin, audit, company, (sig20, sig60), stop, calendar = load_inputs(end)
     ok, _ = eligible(panel, fin, audit, company, None, min_marcap)
-    return Market(panel, area_scores(panel, fin, ok), sig20, sig60, stop, calendar)
+    return Market(panel, area_scores(panel, fin, ok, cyclicality(panel) if groups else None), sig20, sig60, stop, calendar)
 
 
 def runs_folder():
@@ -100,12 +102,15 @@ def trend_x() -> Params:
 
 
 def approved(p: Params, end) -> bool:
-    """추세추종 시험에서 승인받은 설정: A~D, X에 상황별 손절을 더한 E, 그리고 비용 0.50%로 계산한 이들과 R, 기준안."""
+    """추세추종 시험에서 승인받은 설정: A~D, X에 상황별 손절을 더한 E, 그리고 비용 0.50%로 계산한 이들과 R, 기준안.
+    국면별 매매 시험의 R′, G1~G3도 두 비용으로 계산할 수 있다."""
     if end > TREND_END or p.roundtrip_cost not in (BASELINE.roundtrip_cost, HIGH_COST):
         return False
     q = replace(p, roundtrip_cost=BASELINE.roundtrip_cost)
     if q in (BASELINE, PREVIOUS):
         return p != q
+    if q in REGIME.values():
+        return True
     x = replace(q, regime=False)
     return x in TREND.values() and (not q.regime or x == trend_x())
 
@@ -114,16 +119,17 @@ def run_params(p: Params, end=END) -> Result:
     """저장한 결과가 있으면 읽고, 없으면 계산해 저장한다.
 
     설정을 고정하기 전에는 2025년 이후를 계산하지 않는다. 규칙 변경 시험에서 확인하기로 기록한 설정과 기준안,
-    추세추종 시험에서 승인받은 설정만 예외다.
+    추세추종 시험과 국면별 매매 시험에서 승인받은 설정만 예외다.
     """
     end = str(pd.Timestamp(end).date())
     if end > END and not (ROOT / "frozen.toml").exists() and p not in recorded() and not approved(p, end):
         raise ValueError(f"설정을 고정하기 전에는 {END} 이후를 계산할 수 없다: {end}")
-    values = *p.weights, p.cut, p.min_marcap, p.account_risk, p.roundtrip_cost, p.far_stop, p.limit_up, p.ma60_twice, p.trend, p.trend_days, p.regime
+    values = (*p.weights, p.cut, p.min_marcap, p.account_risk, p.roundtrip_cost, p.far_stop, p.limit_up, p.ma60_twice, p.trend, p.trend_days, p.regime,
+              p.halt_fix, p.modes, p.groups, p.overheat)
     path = runs_folder() / ("_".join(str(float(v)) for v in values) + f"_{end}.pkl")
     if path.exists():
         return pickle.loads(path.read_bytes())
-    result = run(build_market(p.min_marcap, end), p, load_rules(), START, end)
+    result = run(build_market(p.min_marcap, end, p.groups), p, load_rules(), START, end)
     path.parent.mkdir(parents=True, exist_ok=True)
     part = path.with_suffix(".part")
     part.write_bytes(pickle.dumps(result))

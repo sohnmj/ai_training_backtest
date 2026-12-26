@@ -359,7 +359,7 @@ def test_pick_x():
 def test_only_approved_settings_go_past_2024(tmp_path, monkeypatch):
     monkeypatch.setattr(experiment, "ROOT", tmp_path)
     monkeypatch.setattr(experiment, "version", lambda: "v1")
-    monkeypatch.setattr(experiment, "build_market", lambda min_marcap, end: None)
+    monkeypatch.setattr(experiment, "build_market", lambda min_marcap, end, groups=False: None)
     gains, done = {A: 0.1, B: 0.2, C: 0.4, D: 0.3}, []
 
     def run(market, params, rules, start, end):

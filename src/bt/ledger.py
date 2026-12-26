@@ -8,9 +8,10 @@ import numpy as np
 import pandas as pd
 from pandas import Timestamp
 
-from bt.config import Params
+from bt.config import GROUPS, MODES, Params
 from bt.earnings import EarningsCalendar
 from bt.panel import Panel
+from bt.regime import cyclicality, market_modes, overheated, size_ranks
 from bt.scoring import total
 from bt.signals import above, at_least, atr, bull, strong_sectors, strong_trend, traded
 from bt.sizing import buy_amount, limit_price, shares
@@ -85,6 +86,7 @@ class Position:
     reclaimed: bool = False  # 20일선 위로 올라온 적이 있는지
     below: int = 0           # 20일선 연속 이탈 일수
     below60: int = 0         # 60일선 연속 이탈 일수
+    low_open: bool = False   # 오늘 산 시가가 손절선 이하인지
     exits: list[str] = field(default_factory=list)  # 청산 예약 사유
 
 
@@ -99,6 +101,7 @@ class Order:
     stop: float
     strong: bool
     floor: float  # 위험을 재는 가격. 강한 추세는 60일선, 나머지는 손절선
+    any_gap: bool  # 갭과 상관없이 시가에 산다
 
 
 class Account:
@@ -108,7 +111,8 @@ class Account:
             rules = {**rules, "max_stop_distance": math.inf}
         if params.trend:
             rules = {**rules, "name_limit": 0.20, "sector_limit": 0.40}
-        self.params, self.rules, self.earnings = params, rules, market.earnings
+        self.params, self.earnings = params, market.earnings
+        self.rules = {**rules, "cut": params.cut, "account_risk": params.account_risk}
         days, codes = panel.close.index, panel.close.columns
         self.days, self.codes = list(days), list(codes)  # 하루 단위 반복에서 색인보다 빠르다
         # 종가가 없는 날은 마지막 종가로 평가한다
@@ -118,8 +122,15 @@ class Account:
         self.ma20, self.ma60 = (panel.close.rolling(n).mean().to_numpy() for n in rules["ma_days"][:2])
         self.floor60 = pd.DataFrame(self.ma60).ffill().to_numpy()  # 종가처럼 마지막 값으로 위험을 잰다
         self.strong, self.rising = (table.to_numpy() for table in strong_trend(panel))
-        if params.regime:
+        if params.regime or params.modes:
             self.bull, self.strong_sector, self.atr = (table.to_numpy() for table in (bull(panel), strong_sectors(panel), atr(panel)))
+        if params.modes:
+            self.mode, self.small = market_modes(panel).to_numpy(), ~(size_ranks(panel) <= 100).to_numpy()  # 순위가 없으면 101위 밖
+        if params.groups:
+            self.group = cyclicality(panel).to_numpy()
+        if params.overheat:
+            self.hot, self.hot_sector = (table.to_numpy() for table in overheated(panel))
+        self.halted = (panel.volume == 0).to_numpy()
         self.sector, self.stop = panel.sector.to_numpy(), market.stop.to_numpy()
         self.turnover = panel.turnover.rolling(20).mean().to_numpy()
         self.median_turnover = traded(panel, "turnover").shift().rolling(20).median().to_numpy()  # T일 제외
@@ -127,7 +138,10 @@ class Account:
         self.signal = self.on20 | market.sig60.to_numpy()
         self.score = np.full(self.close.shape, np.nan)
         areas = market.areas
-        self.score[days.get_indexer(areas.date), codes.get_indexer(areas.code)] = total(areas, params.weights)
+        at, weights = (days.get_indexer(areas.date), codes.get_indexer(areas.code)), params.weights
+        if params.groups:  # 101위부터는 재무 배점 10점을 위험 배점으로 옮긴다
+            weights = np.array([GROUPS[name][0] for name in self.group[at]]).reshape(-1, 3) + self.small[at][:, None] * [-10, 0, 10]
+        self.score[at] = total(areas, weights)
 
         self.cash = float(rules["start_cash"])
         self.cost = params.roundtrip_cost / 2
@@ -148,9 +162,9 @@ class Account:
         j, price = order.j, np.nan
         if not self.tradable[i, j]:
             status = "untradable"
-        elif self.params.trend and at_least(self.open[i, j], order.limit * UPPER):
+        elif order.any_gap and at_least(self.open[i, j], order.limit * UPPER):
             status = "limit_up"
-        elif self.params.trend:  # 갭과 상관없이 산다. 현금이 모자라면 살 수 있는 만큼으로 줄인다
+        elif order.any_gap:  # 현금이 모자라면 살 수 있는 만큼으로 줄인다
             unit = order.units / order.shares
             count = min(order.shares, shares(cash / (1 + self.cost), self.open[i, j] * unit))
             status = "filled" if count else "cash"
@@ -172,8 +186,7 @@ class Account:
         p.cost += amount * self.cost
         p.planned += order.units * (order.limit - order.floor)
         p.stop = order.stop
-        if not self.only_ma60(p) and at_least(p.stop, price):
-            p.exits.append("open_below_stop")
+        p.low_open = at_least(p.stop, price)
         return amount * (1 + self.cost)
 
     def only_ma60(self, p) -> bool:
@@ -198,7 +211,8 @@ class Account:
             p.below = p.below + 1 if above(self.ma20[i, j], close) and (p.kind == "20" or p.reclaimed) else 0
             p.below60 = p.below60 + 1 if above(self.ma60[i, j], close) else 0
             p.high = max(p.high, close)
-            found = {"stop": at_least(p.stop, close),
+            found = {"open_below_stop": p.low_open,
+                     "stop": at_least(p.stop, close),
                      "ma60": p.below60 >= (2 if self.params.ma60_twice else 1),
                      "ma20": p.below >= 2}
             if self.only_ma60(p):
@@ -207,10 +221,55 @@ class Account:
             if self.params.regime and p.strong:
                 found["ma20"] = p.below >= 2 and (found.get("ma20", False) or not self.bull[i] or not self.strong_sector[i, j])
                 found["trail"] = not self.bull[i] and at_least(p.high - 3 * self.atr[i, j], close)
+            if self.params.modes:
+                found = self.mode_exits(i, j, p, found)
+            if self.params.overheat:
+                found["hot"] = self.hot[i, j] and above(self.ma20[i, j], close)
+            p.low_open = False
             p.exits += [reason for reason, hit in found.items() if hit and reason not in p.exits]
         stock = sum(self.value(i, j) for j in self.held)
         risk = sum(self.risk(i, j) for j in self.held)
         self.nav.append((self.days[i], self.cash + stock, self.cash, stock, risk, len(self.held)))
+
+    def mode_exits(self, i, j, p, basic) -> dict[str, bool]:
+        """그날 모드의 매도 규칙. basic은 R의 매도 규칙을 판정한 것이다."""
+        mode, group = self.mode[i], self.group[i, j] if self.params.groups else None
+        if mode == "방어":
+            return {**basic, "trail": at_least(p.high - 3 * self.atr[i, j], self.close[i, j])}
+        if not p.strong or (mode == "공격" and group == "혼합"):
+            return basic
+        if mode == "중립":
+            return {"ma60": p.below60 >= 2, "ma20": p.below >= 2 and not self.strong_sector[i, j]}
+        wait = (5 if group == "민감(전기전자)" else 3) if self.rising[i, j] else 2
+        return {"ma60": p.below60 >= wait}
+
+    def limits(self, i, j, strong) -> dict:
+        """판단일에 그 종목에 쓰는 문턱과 한도."""
+        attack = self.params.modes and self.mode[i] == "공격"
+        rules = {**self.rules, **MODES[self.mode[i]]} if self.params.modes else dict(self.rules)
+        if attack and self.params.groups:
+            if self.group[i, j] == "방어":
+                rules["name_limit"] = 0.15
+            if self.small[i, j]:
+                rules["name_limit"] /= 2
+        if strong and (self.params.trend or attack):
+            rules["trade_risk"] = math.inf
+        return rules
+
+    def barred(self, i, j) -> str | None:
+        """모드, 규모, 업종, 과열 때문에 사지 않는 이유."""
+        if self.params.modes:
+            if self.mode[i] == "방어":
+                return "mode"
+            if self.mode[i] == "중립" and self.small[i, j]:
+                return "size"
+            if self.mode[i] == "중립" and self.params.groups and self.group[i, j] == "민감(기타)":
+                return "cyclical"
+        if self.params.overheat:
+            if self.hot[i, j]:
+                return "hot"
+            if self.hot_sector[i, j]:
+                return "hot_sector"
 
     def value(self, i, j):
         return self.held[j].units * self.close[i, j]
@@ -237,16 +296,19 @@ class Account:
     def screen(self, i) -> dict[int, Candidate]:
         """심사할 후보. 기본점수 순이다."""
         passed, new = {}, 0
+        others = [k for k in self.held if not (self.params.halt_fix and self.halted[i, k])]
         for j in np.flatnonzero(self.signal[i]):
             score = self.score[i, j]
             if np.isnan(score):
                 self.skip(i, j, "no_score")
+            elif reason := self.barred(i, j):
+                self.skip(i, j, reason)
             elif (status := self.earnings.status(self.codes[j], self.days[i], self.days[i + 1])) != "ok":
                 self.skip(i, j, f"earnings_{status}")
-            elif score < self.params.cut - TOLERANCE:
+            elif score < self.limits(i, j, False)["cut"] - TOLERANCE:
                 self.skip(i, j, "cut")
-            elif j not in self.held and self.too_close(i, j, list(self.held)):  # 증액은 상관을 보지 않는다 (계획 ③)
-                self.skip(i, j, "holding_corr")
+            elif j not in self.held and (reason := self.too_close(i, j, others)):  # 증액은 상관을 보지 않는다 (계획 ③)
+                self.skip(i, j, "holding_" + reason)
             else:
                 passed[j] = score
         found = {}
@@ -265,20 +327,23 @@ class Account:
     def skip(self, i, j, reason):
         self.skips.append((self.days[i], self.codes[j], reason))
 
-    def too_close(self, i, j, others) -> bool:
-        """한 종목이라도 상관계수가 한도 이상이거나 계산할 수 없으면 참."""
+    def too_close(self, i, j, others) -> str | None:
+        """한 종목이라도 상관계수가 한도 이상이면 corr, 그런 종목은 없지만 계산할 수 없는 종목이 있으면 unknown(halt_fix가 꺼져 있으면 corr)."""
+        unknown = "unknown" if self.params.halt_fix else "corr"
         n = self.rules["corr_days"]
         if not others:
-            return False
+            return None
         if i < n:
-            return True
+            return unknown
         close = self.close[i - n : i + 1, [j, *others]]
         ret = close[1:] / close[:-1] - 1
         ret = ret - ret.mean(axis=0)
         size = np.sqrt((ret**2).sum(axis=0))
         size[size < 1e-12] = np.nan  # 움직이지 않은 종목
         corr = ret[:, 0] @ ret[:, 1:] / (size[0] * size[1:])
-        return not (corr < self.rules["corr_limit"] - TOLERANCE).all()
+        if (corr >= self.rules["corr_limit"] - TOLERANCE).any():
+            return "corr"
+        return unknown if np.isnan(corr).any() else None
 
     def place(self, i, ranked):
         """순위대로 한도와 현금을 예약하며 다음 날 주문을 만든다."""
@@ -287,25 +352,29 @@ class Account:
         sectors = defaultdict(float)
         for j in self.held:
             sectors[self.sector[i, j]] += self.value(i, j)
+        attack = self.params.modes and self.mode[i] == "공격"
+        any_gap = self.params.trend or attack
         chosen = []  # 이날 먼저 주문한 신규 종목
         for j, kind in ranked:
             held, limit, stop, raw = self.held.get(j), self.close[i, j], self.stop[i, j], self.raw[i, j]
-            if self.params.limit_up:
+            if attack:
+                stop -= self.atr[i, j]  # 5일 최저가 - 1.5 ATR
+            if self.params.limit_up and not any_gap:
                 price = limit_price(raw, self.days[i + 1])
                 limit, raw = limit * price / raw, price
-            if held is None and self.too_close(i, j, chosen):
-                self.skip(i, j, "candidate_corr")
+            if held is None and (reason := self.too_close(i, j, chosen)):
+                self.skip(i, j, "candidate_" + reason)
                 continue
             if held and (reason := self.cannot_add(i, j, stop)):
                 self.skip(i, j, reason)
                 continue
-            strong = held.strong if held else bool(self.params.trend and self.strong[i, j])
+            strong = held.strong if held else bool((self.params.trend or self.params.modes) and self.strong[i, j])
             floor = self.ma60[i, j] if strong else stop
             distance = (limit - floor) / limit
-            rules = {**self.rules, "trade_risk": math.inf} if strong else self.rules
+            rules = self.limits(i, j, strong)
             # 증액이 체결되지 않을 수 있어 기존 물량의 위험은 지금 손절선으로 잰다
             amount, reason = buy_amount(
-                nav, distance, self.params.account_risk, self.risk(i, j) if held else 0, risk,
+                nav, distance, rules["account_risk"], self.risk(i, j) if held else 0, risk,
                 self.value(i, j) if held else 0, sectors[self.sector[i, j]], self.median_turnover[i, j], cash, self.cost, rules)
             count = shares(amount, raw)
             if not count:
@@ -317,7 +386,7 @@ class Account:
             sectors[self.sector[i, j]] += amount
             if held is None:
                 chosen.append(j)
-            self.pending.append(Order(j, kind, held is not None, count, amount / limit, limit, stop, strong, floor))
+            self.pending.append(Order(j, kind, held is not None, count, amount / limit, limit, stop, strong, floor, any_gap))
             self.sizes.append((self.days[i], self.codes[j], strong, reason, count))
         self.violations += self.exceeded(i)
 
@@ -334,7 +403,7 @@ class Account:
         """주문 때문에 넘은 한도의 수. 수량 계산에 쓴 누계를 쓰지 않고 보유분과 주문에서 다시 더한다."""
         if not self.pending:
             return 0
-        rules, slack = self.rules, 0.01  # 원
+        slack = 0.01  # 원
         name, sector, risk = defaultdict(float), defaultdict(float), defaultdict(float)
         nav = self.cash
         for j, p in self.held.items():
@@ -348,11 +417,12 @@ class Account:
             name[o.j] += amount
             sector[self.sector[i, o.j]] += amount
             risk[o.j] += o.units * (o.limit - o.floor)
-        names = {o.j for o in self.pending}  # 주문이 없는 종목·업종은 주가가 올라 넘은 것이다
-        return int(sum(risk[j] > nav * rules["trade_risk"] + slack for j in {o.j for o in self.pending if not o.strong})
-                   + (sum(risk.values()) > nav * self.params.account_risk + slack)
-                   + sum(name[j] > nav * rules["name_limit"] + slack for j in names)
-                   + sum(sector[s] > nav * rules["sector_limit"] + slack for s in {self.sector[i, j] for j in names}))
+        limits = {o.j: self.limits(i, o.j, o.strong) for o in self.pending}  # 주문이 없는 종목·업종은 주가가 올라 넘은 것이다
+        sectors = {self.sector[i, j]: rules["sector_limit"] for j, rules in limits.items()}
+        return int(sum(risk[j] > nav * rules["trade_risk"] + slack for j, rules in limits.items())
+                   + (sum(risk.values()) > nav * next(iter(limits.values()))["account_risk"] + slack)
+                   + sum(name[j] > nav * rules["name_limit"] + slack for j, rules in limits.items())
+                   + sum(sector[s] > nav * limit + slack for s, limit in sectors.items()))
 
     def result(self) -> Result:
         still = [(self.codes[j], p.kind, self.days[p.entry], pd.NaT, p.units, p.bought / p.units, np.nan,
