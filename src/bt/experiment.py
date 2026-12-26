@@ -12,13 +12,13 @@ from functools import cache
 
 import pandas as pd
 
-from bt.config import BASELINE, ROOT, Params, grid_stage1, load_rules
+from bt.config import BASELINE, PREVIOUS, ROOT, TREND, Params, grid_stage1, load_rules
 from bt.earnings import load_calendar
 from bt.ledger import FINAL_CUT, Market, Result, run
-from bt.metrics import total_return
+from bt.metrics import max_drawdown, total_return
 from bt.panel import eligible, load_audit, load_panel
 from bt.scoring import area_scores
-from bt.selection import HALVES, choose, gate, items, period
+from bt.selection import EPS, HALVES, choose, gate, items, period
 from bt.signals import signals, stop_line
 
 START, END = "2022-01-01", "2024-12-31"
@@ -27,6 +27,8 @@ SPLITS = [(list(HALVES)[:i], list(HALVES)[i]) for i in range(2, 6)]  # (과거, 
 STAGE2 = [{"min_marcap": 2000e8}, {"min_marcap": 5000e8}]
 STAGE3 = [{"account_risk": 0.0275}]
 HIGH_COST = 0.005
+TREND_END = "2026-12-24"  # 추세추종 시험을 계산하도록 승인받은 마지막 날
+MAX_MDD = 0.15
 DATA = ["krx.parquet", "bars.parquet", "kospi.parquet", "finance.parquet", "audit.parquet", "audit_unread.txt",
         "company.parquet", "filings_A.parquet", "filings_I.parquet", "earnings.parquet"]  # 원장이 읽는 파일
 
@@ -34,7 +36,7 @@ DATA = ["krx.parquet", "bars.parquet", "kospi.parquet", "finance.parquet", "audi
 @cache
 def version() -> str:
     """코드와 자료의 내용으로 만든 이름. 하나라도 바뀌면 저장한 결과를 쓰지 않는다."""
-    code = [p for p in sorted((ROOT / "src" / "bt").glob("*.py")) if p.name not in ("report.py", "rule_test.py")]
+    code = [p for p in sorted((ROOT / "src" / "bt").glob("*.py")) if p.name not in ("report.py", "rule_test.py", "trend_test.py")]
     parts = []
     for paths in ([*code, ROOT / "config.toml"], [ROOT / "data" / name for name in DATA]):
         digest = hashlib.sha256()
@@ -82,15 +84,42 @@ def recorded() -> list[Params]:
     return [BASELINE, Params(**saved | {"weights": tuple(saved["weights"])})]
 
 
+def pick_x(values: dict) -> Params:
+    """{설정: (수익률, 최대낙폭)}에서 낙폭 15% 이하 중 수익률 1위. 없으면 낙폭이 가장 작은 설정."""
+    safe = {p: value for p, (value, mdd) in values.items() if mdd <= MAX_MDD + EPS} or {p: -mdd for p, (_, mdd) in values.items()}
+    best = [p for p, value in safe.items() if value >= max(safe.values()) - EPS]
+    if len(best) > 1:
+        raise ValueError("값이 같아 X를 하나로 정할 수 없다")
+    return best[0]
+
+
+def trend_x() -> Params:
+    """추세추종 시험의 X."""
+    navs = {p: run_params(p, TREND_END).nav.set_index("date").nav for p in TREND.values()}
+    return pick_x({p: (total_return(nav, START, TREND_END), max_drawdown(nav, START, TREND_END)) for p, nav in navs.items()})
+
+
+def approved(p: Params, end) -> bool:
+    """추세추종 시험에서 승인받은 설정: A~D, X에 상황별 손절을 더한 E, 그리고 비용 0.50%로 계산한 이들과 R, 기준안."""
+    if end > TREND_END or p.roundtrip_cost not in (BASELINE.roundtrip_cost, HIGH_COST):
+        return False
+    q = replace(p, roundtrip_cost=BASELINE.roundtrip_cost)
+    if q in (BASELINE, PREVIOUS):
+        return p != q
+    x = replace(q, regime=False)
+    return x in TREND.values() and (not q.regime or x == trend_x())
+
+
 def run_params(p: Params, end=END) -> Result:
     """저장한 결과가 있으면 읽고, 없으면 계산해 저장한다.
 
-    설정을 고정하기 전에는 2025년 이후를 계산하지 않는다. 규칙 변경 시험에서 확인하기로 기록한 설정과 기준안만 예외다.
+    설정을 고정하기 전에는 2025년 이후를 계산하지 않는다. 규칙 변경 시험에서 확인하기로 기록한 설정과 기준안,
+    추세추종 시험에서 승인받은 설정만 예외다.
     """
     end = str(pd.Timestamp(end).date())
-    if end > END and not (ROOT / "frozen.toml").exists() and p not in recorded():
+    if end > END and not (ROOT / "frozen.toml").exists() and p not in recorded() and not approved(p, end):
         raise ValueError(f"설정을 고정하기 전에는 {END} 이후를 계산할 수 없다: {end}")
-    values = *p.weights, p.cut, p.min_marcap, p.account_risk, p.roundtrip_cost, p.far_stop, p.limit_up, p.ma60_twice
+    values = *p.weights, p.cut, p.min_marcap, p.account_risk, p.roundtrip_cost, p.far_stop, p.limit_up, p.ma60_twice, p.trend, p.trend_days, p.regime
     path = runs_folder() / ("_".join(str(float(v)) for v in values) + f"_{end}.pkl")
     if path.exists():
         return pickle.loads(path.read_bytes())

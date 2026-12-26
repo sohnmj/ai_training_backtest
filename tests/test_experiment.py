@@ -75,14 +75,15 @@ def test_same_params_run_once(runs, monkeypatch):
     # 설정, 종료일, 코드·자료 판본 중 하나라도 다르면 다시 계산한다
     others = [replace(BASELINE, weights=(30, 40, 30)), replace(BASELINE, cut=55), replace(BASELINE, min_marcap=2000e8),
               replace(BASELINE, account_risk=0.0275), replace(BASELINE, roundtrip_cost=0.005),
-              *(replace(BASELINE, **{rule: True}) for rule in ("far_stop", "limit_up", "ma60_twice"))]
+              *(replace(BASELINE, **{rule: True}) for rule in ("far_stop", "limit_up", "ma60_twice", "trend", "regime")),
+              replace(BASELINE, trend_days=2)]
     for p in others:
         run_params(p)
     run_params(BASELINE, "2023-12-31")
-    assert len(runs.done) == 10
+    assert len(runs.done) == 13
     monkeypatch.setattr(experiment, "version", lambda: "v2")
     run_params(BASELINE)
-    assert len(runs.done) == 11
+    assert len(runs.done) == 14
 
 
 def test_version_follows_code_rules_and_data(tmp_path, monkeypatch):
@@ -154,7 +155,8 @@ def test_freeze(root, monkeypatch):
     freeze(LIKED)
     saved = tomllib.loads((root / "frozen.toml").read_text(encoding="utf-8"))
     assert saved["params"] == {"weights": [30, 40, 30], "cut": 55, "min_marcap": 3000e8, "account_risk": 0.025, "roundtrip_cost": 0.0033,
-                               "far_stop": False, "limit_up": False, "ma60_twice": False}
+                               "far_stop": False, "limit_up": False, "ma60_twice": False,
+                               "trend": False, "trend_days": 0, "regime": False}
     assert saved["commit"] == "abc123" and saved["data_collected"] == "2026-12-25"
     assert abs(pd.Timestamp(saved["frozen_at"]) - pd.Timestamp.now(tz="Asia/Seoul")) < pd.Timedelta(minutes=1)
     with pytest.raises(FileExistsError):  # 한 번 고정한 설정은 덮어쓰지 않는다

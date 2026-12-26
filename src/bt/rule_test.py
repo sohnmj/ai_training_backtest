@@ -24,7 +24,7 @@ CRITERIA = {"return": "1. 수익률이 0%와 기준안보다 높음", "halves": 
 CONFIRM_START, CONFIRM_END = "2025-01-01", "2026-12-24"
 SPEC = "docs/superpowers/specs/2026-12-26-rule-change-test.md"
 OLD_RUNS = "results/runs/44e7941eb516-ba2d368c2033"  # 규칙을 넣기 전 코드로 계산한 28개 설정
-EXITS = {"stop": "손절선", "open_below_stop": "시가가 손절선 이하", "ma60": "60일선", "ma20": "20일선", "delisted": "상장폐지"}
+EXITS = {"stop": "손절선", "open_below_stop": "시가가 손절선 이하", "ma60": "60일선", "ma20": "20일선", "trail": "최고 종가 − 3×ATR", "delisted": "상장폐지"}
 UNKNOWN = ["결산월 자료 없음", "재무자료 없음", "재무자료 180일 초과", "외화 재무제표", "영업이익 자료 없음", "자본총계 자료 없음", "감사의견 미확인"]
 
 
@@ -147,6 +147,11 @@ def trade_changes(base, other, start) -> list[int]:
     return [len(b.index.difference(both)), len(a.index.difference(both)), int(moved.sum()), int((resized & ~moved).sum())]
 
 
+def exact(old, new) -> dict[str, bool]:
+    return ({name: getattr(old, name).equals(getattr(new, name)) for name in ("nav", "trades", "orders", "skips")}
+            | {"violations": old.violations == new.violations})
+
+
 def unchanged(folder) -> list[tuple[Params, dict[str, bool]]]:
     """이전 코드로 저장한 결과와 지금 코드의 결과가 정확히 같은지."""
     found = []
@@ -154,9 +159,7 @@ def unchanged(folder) -> list[tuple[Params, dict[str, bool]]]:
         *values, end = path.stem.split("_")
         a, b, c, *rest = map(float, values)
         p, old = Params((a, b, c), *rest), pickle.loads(path.read_bytes())
-        new = run_params(p, end)
-        found.append((p, {name: getattr(old, name).equals(getattr(new, name)) for name in ("nav", "trades", "orders", "skips")}
-                      | {"violations": old.violations == new.violations}))
+        found.append((p, exact(old, run_params(p, end))))
     return found
 
 

@@ -12,11 +12,12 @@ from bt.config import Params
 from bt.earnings import EarningsCalendar
 from bt.panel import Panel
 from bt.scoring import total
-from bt.signals import above, at_least, traded
+from bt.signals import above, at_least, atr, bull, strong_sectors, strong_trend, traded
 from bt.sizing import buy_amount, limit_price, shares
 
 FINAL_CUT = 60  # 점수 보정 뒤 매수 심사 문턱 (계획 ④, 고정)
 TOLERANCE = 1e-9  # 점수와 상관계수 비교의 절대 오차
+UPPER = 1.295     # 시가가 전일 종가의 이 배수 이상이면 상한가로 보고 못 산 것으로 한다
 
 
 @dataclass(frozen=True)
@@ -56,9 +57,10 @@ class Market:
 class Result:
     nav: pd.DataFrame     # date, nav, cash, stock, planned_risk, positions
     trades: pd.DataFrame  # 종목별 진입~청산 한 줄. 미청산은 exit_date와 pnl이 비어 있다
-    orders: pd.DataFrame  # filled | gap | untradable
+    orders: pd.DataFrame  # filled | gap | untradable | limit_up | cash
     skips: pd.DataFrame   # date, code, reason
     violations: int
+    sizes: pd.DataFrame | None = None  # 주문마다 판단일에 정한 것: 강한 추세 구분, 수량을 정한 한도, 줄이기 전 주식 수
 
 
 NAV = ["date", "nav", "cash", "stock", "planned_risk", "positions"]
@@ -66,6 +68,7 @@ TRADES = ["code", "kind", "entry_date", "exit_date", "units", "entry_price", "ex
 # decided는 판단일, date는 주문일. shares는 판단일 실제 주식 수, 나머지 가격과 units는 수정주가 기준
 ORDERS = ["decided", "date", "code", "kind", "add", "shares", "units", "limit", "stop", "price", "cost", "status"]
 SKIPS = ["date", "code", "reason"]
+SIZES = ["decided", "code", "strong", "limit", "shares"]
 
 
 @dataclass
@@ -73,6 +76,8 @@ class Position:
     kind: str
     entry: int  # 진입일의 행 번호
     stop: float
+    strong: bool = False  # 신규 매수 판단일에 정한 강한 추세 구분
+    high: float = 0       # 매수 뒤 최고 종가
     units: float = 0  # 수정주가 단위 수량
     bought: float = 0
     cost: float = 0
@@ -92,6 +97,8 @@ class Order:
     units: float
     limit: float
     stop: float
+    strong: bool
+    floor: float  # 위험을 재는 가격. 강한 추세는 60일선, 나머지는 손절선
 
 
 class Account:
@@ -99,6 +106,8 @@ class Account:
         panel = market.panel
         if params.far_stop:
             rules = {**rules, "max_stop_distance": math.inf}
+        if params.trend:
+            rules = {**rules, "name_limit": 0.20, "sector_limit": 0.40}
         self.params, self.rules, self.earnings = params, rules, market.earnings
         days, codes = panel.close.index, panel.close.columns
         self.days, self.codes = list(days), list(codes)  # 하루 단위 반복에서 색인보다 빠르다
@@ -107,6 +116,10 @@ class Account:
         self.listed = ~np.isnan(self.raw)
         self.tradable = (panel.volume > 0).to_numpy() & (self.open > 0)
         self.ma20, self.ma60 = (panel.close.rolling(n).mean().to_numpy() for n in rules["ma_days"][:2])
+        self.floor60 = pd.DataFrame(self.ma60).ffill().to_numpy()  # 종가처럼 마지막 값으로 위험을 잰다
+        self.strong, self.rising = (table.to_numpy() for table in strong_trend(panel))
+        if params.regime:
+            self.bull, self.strong_sector, self.atr = (table.to_numpy() for table in (bull(panel), strong_sectors(panel), atr(panel)))
         self.sector, self.stop = panel.sector.to_numpy(), market.stop.to_numpy()
         self.turnover = panel.turnover.rolling(20).mean().to_numpy()
         self.median_turnover = traded(panel, "turnover").shift().rolling(20).median().to_numpy()  # T일 제외
@@ -121,7 +134,7 @@ class Account:
         self.held: dict[int, Position] = {}
         self.pending: list[Order] = []
         self.violations = 0
-        self.nav, self.trades, self.orders, self.skips = [], [], [], []
+        self.nav, self.trades, self.orders, self.skips, self.sizes = [], [], [], [], []
 
     def sell(self, i, j, price, reason):
         p = self.held.pop(j)
@@ -130,10 +143,19 @@ class Account:
         self.trades.append((self.codes[j], p.kind, self.days[p.entry], self.days[i], p.units, p.bought / p.units, price,
                             p.cost + cost, p.planned, proceeds - p.bought - p.cost - cost, reason))
 
-    def buy(self, i, order):
+    def buy(self, i, order, cash):
+        """체결하고 쓴 돈을 돌려준다. cash는 그날 시가에 판 돈을 뺀 현금이다."""
         j, price = order.j, np.nan
         if not self.tradable[i, j]:
             status = "untradable"
+        elif self.params.trend and at_least(self.open[i, j], order.limit * UPPER):
+            status = "limit_up"
+        elif self.params.trend:  # 갭과 상관없이 산다. 현금이 모자라면 살 수 있는 만큼으로 줄인다
+            unit = order.units / order.shares
+            count = min(order.shares, shares(cash / (1 + self.cost), self.open[i, j] * unit))
+            status = "filled" if count else "cash"
+            if count:
+                price, order.shares, order.units = self.open[i, j], count, count * unit
         elif above(self.open[i, j], order.limit):
             status = "gap"
         else:
@@ -142,25 +164,31 @@ class Account:
         self.orders.append((self.days[i - 1], self.days[i], self.codes[j], order.kind, order.add, order.shares, order.units,
                             order.limit, order.stop, price, amount * self.cost, status))
         if status != "filled":
-            return
-        p = self.held.setdefault(j, Position(order.kind, i, order.stop))
+            return 0
+        p = self.held.setdefault(j, Position(order.kind, i, order.stop, order.strong))
         self.cash -= amount * (1 + self.cost)
         p.units += order.units
         p.bought += amount
         p.cost += amount * self.cost
-        p.planned += order.units * (order.limit - order.stop)
+        p.planned += order.units * (order.limit - order.floor)
         p.stop = order.stop
-        if at_least(p.stop, price):
+        if not self.only_ma60(p) and at_least(p.stop, price):
             p.exits.append("open_below_stop")
+        return amount * (1 + self.cost)
+
+    def only_ma60(self, p) -> bool:
+        """손절선과 20일선 규칙을 쓰지 않는 보유분 (B~D)."""
+        return p.strong and self.params.trend_days > 0
 
     def at_open(self, i):
+        cash = self.cash
         for j, p in list(self.held.items()):
             if not self.listed[i, j]:
                 self.sell(i, j, self.close[i, j], "delisted")
             elif p.exits and self.tradable[i, j]:
                 self.sell(i, j, self.open[i, j], "+".join(p.exits))
         for order in self.pending:
-            self.buy(i, order)
+            cash -= self.buy(i, order, cash)
         self.pending = []
 
     def at_close(self, i):
@@ -169,9 +197,16 @@ class Account:
             p.reclaimed |= at_least(close, self.ma20[i, j])
             p.below = p.below + 1 if above(self.ma20[i, j], close) and (p.kind == "20" or p.reclaimed) else 0
             p.below60 = p.below60 + 1 if above(self.ma60[i, j], close) else 0
+            p.high = max(p.high, close)
             found = {"stop": at_least(p.stop, close),
                      "ma60": p.below60 >= (2 if self.params.ma60_twice else 1),
                      "ma20": p.below >= 2}
+            if self.only_ma60(p):
+                wait = self.params.trend_days if self.rising[i, j] else 2  # 장기선이 오를 때만 더 기다린다
+                found = {"ma60": p.below60 >= wait}
+            if self.params.regime and p.strong:
+                found["ma20"] = p.below >= 2 and (found.get("ma20", False) or not self.bull[i] or not self.strong_sector[i, j])
+                found["trail"] = not self.bull[i] and at_least(p.high - 3 * self.atr[i, j], close)
             p.exits += [reason for reason, hit in found.items() if hit and reason not in p.exits]
         stock = sum(self.value(i, j) for j in self.held)
         risk = sum(self.risk(i, j) for j in self.held)
@@ -181,7 +216,8 @@ class Account:
         return self.held[j].units * self.close[i, j]
 
     def risk(self, i, j):
-        return self.held[j].units * max(self.close[i, j] - self.held[j].stop, 0)
+        floor = self.floor60[i, j] if self.held[j].strong else self.held[j].stop
+        return self.held[j].units * max(self.close[i, j] - floor, 0)
 
     def decide(self, i, review):
         found = self.screen(i)
@@ -263,11 +299,14 @@ class Account:
             if held and (reason := self.cannot_add(i, j, stop)):
                 self.skip(i, j, reason)
                 continue
-            distance = (limit - stop) / limit
+            strong = held.strong if held else bool(self.params.trend and self.strong[i, j])
+            floor = self.ma60[i, j] if strong else stop
+            distance = (limit - floor) / limit
+            rules = {**self.rules, "trade_risk": math.inf} if strong else self.rules
             # 증액이 체결되지 않을 수 있어 기존 물량의 위험은 지금 손절선으로 잰다
             amount, reason = buy_amount(
                 nav, distance, self.params.account_risk, self.risk(i, j) if held else 0, risk,
-                self.value(i, j) if held else 0, sectors[self.sector[i, j]], self.median_turnover[i, j], cash, self.cost, self.rules)
+                self.value(i, j) if held else 0, sectors[self.sector[i, j]], self.median_turnover[i, j], cash, self.cost, rules)
             count = shares(amount, raw)
             if not count:
                 self.skip(i, j, reason)
@@ -278,7 +317,8 @@ class Account:
             sectors[self.sector[i, j]] += amount
             if held is None:
                 chosen.append(j)
-            self.pending.append(Order(j, kind, held is not None, count, amount / limit, limit, stop))
+            self.pending.append(Order(j, kind, held is not None, count, amount / limit, limit, stop, strong, floor))
+            self.sizes.append((self.days[i], self.codes[j], strong, reason, count))
         self.violations += self.exceeded(i)
 
     def cannot_add(self, i, j, stop) -> str | None:
@@ -287,7 +327,7 @@ class Account:
             return "pending_exit"
         if self.value(i, j) * (1 - self.cost) < p.bought + p.cost:
             return "loss"
-        if not at_least(stop, p.stop):
+        if not p.strong and not at_least(stop, p.stop):
             return "lower_stop"
 
     def exceeded(self, i) -> int:
@@ -302,14 +342,14 @@ class Account:
             nav += amount
             name[j] += amount
             sector[self.sector[i, j]] += amount
-            risk[j] += p.units * max(self.close[i, j] - p.stop, 0)
+            risk[j] += p.units * max(self.close[i, j] - (self.floor60[i, j] if p.strong else p.stop), 0)
         for o in self.pending:
             amount = o.units * o.limit
             name[o.j] += amount
             sector[self.sector[i, o.j]] += amount
-            risk[o.j] += o.units * (o.limit - o.stop)
+            risk[o.j] += o.units * (o.limit - o.floor)
         names = {o.j for o in self.pending}  # 주문이 없는 종목·업종은 주가가 올라 넘은 것이다
-        return int(sum(risk[j] > nav * rules["trade_risk"] + slack for j in names)
+        return int(sum(risk[j] > nav * rules["trade_risk"] + slack for j in {o.j for o in self.pending if not o.strong})
                    + (sum(risk.values()) > nav * self.params.account_risk + slack)
                    + sum(name[j] > nav * rules["name_limit"] + slack for j in names)
                    + sum(sector[s] > nav * rules["sector_limit"] + slack for s in {self.sector[i, j] for j in names}))
@@ -319,7 +359,7 @@ class Account:
                   p.cost, p.planned, np.nan, "") for j, p in self.held.items()]
         trades = pd.DataFrame(self.trades + still, columns=TRADES)
         return Result(pd.DataFrame(self.nav, columns=NAV), trades, pd.DataFrame(self.orders, columns=ORDERS),
-                      pd.DataFrame(self.skips, columns=SKIPS), self.violations)
+                      pd.DataFrame(self.skips, columns=SKIPS), self.violations, pd.DataFrame(self.sizes, columns=SIZES))
 
 
 def run(market: Market, params: Params, rules: dict, start, end,
