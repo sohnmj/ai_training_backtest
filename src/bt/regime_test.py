@@ -15,7 +15,7 @@ from bt.regime import ORDER, market_modes
 from bt.report import pct, table
 from bt.rule_test import EXITS, mark, winner, won
 from bt.trend_test import (HALVES, JUDGED, LIMITS, SKIPPED, WHOLE, gap_over, judge, lower, measure, nav_of, own_trades, trade_table,
-                           unchanged)
+                           unchanged, without_top)
 
 SPEC = "docs/superpowers/specs/2026-12-26-regime-rules.md"
 OLD_RUNS = "results/runs/323a73f84c53-ba2d368c2033"  # 국면별 규칙을 넣기 전 코드로 계산한 결과
@@ -98,8 +98,19 @@ def build() -> str:
         overs.append([name, *gap_over(r, panel, REGIME[name], limits).values()])
     counts = {name: r.skips.reason.value_counts() for name, r in results.items()}
     skips = table(["막힌 이유", *results], [[label, *(int(c.get(key, 0)) for c in counts.values())] for key, label in SKIPS.items()
-                                       if any(key in c for c in counts.values())])
+                                       if key == "holding_unknown" or any(key in c for c in counts.values())])
     trades = "\n\n".join(f"### {label}에 산 거래\n\n{trade_table(results, panel, *p)}" for label, p in (WHOLE | JUDGED).items())
+    same_as_old = "R′의 순자산은 수정 전 R과 매일 같다. 거래정지 수정은 이 기간의 R에 영향을 주지 않았다." if old.equals(lines["R′"]) else "거래정지 수정으로 R의 결과가 바뀌었다."
+    unknown = sum(int(c.get("holding_unknown", 0)) for c in counts.values())
+    hot_sales = int(results["G3"].trades.reason.str.contains("hot").sum())
+    whole, tops = WHOLE["2022~2026 전체"], {}
+    for name, r in results.items():
+        t = own_trades(r, panel, *whole)
+        tops[name] = f"{t.gain.nlargest(3).sum() / rules['start_cash']:.2%}p"
+    summary = "\n".join(f"- **{name}**: 전체 수익률은 R′보다 {pct(abs(m['return'] - b['return']))}p {'높고' if m['return'] > b['return'] else '낮고'}, "
+                        f"코스피 보유보다 {pct(abs(m['return'] - k))}p {'높다' if m['return'] > k else '낮다'}. 최대낙폭은 {pct(m['mdd'])}로 R′({pct(b['mdd'])})의 {m['mdd'] / b['mdd']:.1f}배다. "
+                        f"가장 많이 번 3건이 {tops[name]}를 벌었고, 이를 빼면 전체 수익률은 {pct(without_top(results[name], panel, *whole))}다."
+                        for name, p in new.items() for m, b, k in [(values[p], values[base], total_return(kospi, *whole))])
     costly = {name: nav_of(run_params(replace(p, roundtrip_cost=HIGH_COST), TREND_END)) for name, p in REGIME.items()}
     same = unchanged(ROOT / OLD_RUNS)
     ok = sum(all(row.values()) for *_, row in same)
@@ -123,6 +134,9 @@ def build() -> str:
 ## 1. 결과
 
 {verdict}
+
+{summary}
+- {same_as_old}
 
 ○는 통과, ×는 탈락이다. 하나라도 ×면 탈락이고, 같은 값도 탈락이다.
 
@@ -191,6 +205,8 @@ R′는 모드를 쓰지 않는다. 견주려고 같은 날의 모드로 나눴�
 
 {exits}
 
+과열 종목을 20일선 이탈 첫날 파는 규칙(G3)으로 판 거래는 {hot_sales}건이다.
+
 ## 7. 주문 금액을 정한 한도
 
 여러 한도 중 가장 작은 금액이 주문 금액이 된다. 증액 주문도 센다.
@@ -207,6 +223,8 @@ R′는 모드를 쓰지 않는다. 견주려고 같은 날의 모드로 나눴�
 
 {skips}
 
+보유 종목과의 상관을 계산할 수 없어 막힌 신호는 네 설정을 합쳐 {unknown}건이다.
+
 ### 시가가 올라 체결 뒤 한도를 넘은 매수
 
 주문할 때는 한도 안이었지만 시가가 비싸서 체결 금액으로는 한도를 넘은 건수다. 채택 기준의 위반에는 넣지 않는다.
@@ -221,6 +239,7 @@ R′는 모드를 쓰지 않는다. 견주려고 같은 날의 모드로 나눴�
 
 - **이미 본 자료로 만든 규칙이다.** 통과해도 과거에 맞춘 결과일 수 있다. 독립 검증은 2027-01-14부터의 새 자료로만 한다.
 - **모드의 예측력은 확인되지 않았다.** 방어 모드였던 날 다음의 코스피 누적 수익률은 2022~24년 -13.6%, 2025~26년 +36.5%였다.
+- 규칙의 근거로 쓴 신호별 60일 수익률은 계좌를 돌린 결과가 아니다. 평균은 몇 종목이 끌어올렸고 중앙값은 훨씬 낮다.
 - 과열 규칙은 매수에 거의 영향이 없다. 상승장의 60점 이상 신호 487건 중 종목 과열은 6건뿐이다.
 - 문서에 있지만 쓰지 않은 것: 유동성·실적 장세와 선행 PER·EPS, VKOSPI와 반대매매, WICS 중분류와 38개 재무 유형, 테마 과열(과거 자료가 없거나 받지 않음), 실적 국면·투자 스타일·주도력·쏠림(규칙을 더 늘리지 않으려고 뺌).
 - 경기 민감도는 거래소 업종으로 대신했다. 반도체가 따로 없어 전기·전자로 묶었다.
@@ -231,7 +250,15 @@ R′는 모드를 쓰지 않는다. 견주려고 같은 날의 모드로 나눴�
 
 새 규칙을 넣기 전에 저장한 결과 {len(same)}개({OLD_RUNS})를 새 코드로 다시 계산해 견줬다. 순자산, 거래, 주문, 탈락, 위반 수가 정확히 같은 것은 **{ok}개**, 다른 것은 {len(same) - ok}개다.
 
-## 11. 재현 정보
+## 11. 지침에 없어 계산 전에 정한 해석
+
+- **강한 추세 종목의 증액:** 직전 추세 시험처럼 새 손절선이 더 낮아도 산다. 실제로 쓰인 것은 G1, G2, G3에서 한 번씩이다.
+- **규모 순위:** 변경일에 이미 상장폐지된 종목은 순위에서 뺀다. 2023년 3월에는 씨에스윈드, 2026년 3월에는 엔씨소프트가 이 때문에 100위가 됐다. 씨에스윈드는 60점 이상 신호가 없었고, 엔씨소프트는 G2와 G3에서 주문이 두 번 있어 금액이 달라졌을 수 있다.
+- **시가가 손절선 이하일 때의 매도:** 산 날 종가로 정한 모드를 쓴다. 해당 거래는 설정마다 한 건이고 전날과 모드가 같아 차이가 없다.
+
+모두 한두 거래에만 걸리고, 탈락한 폭이 커서 통과 여부가 바뀔 정도는 아니라고 본다. 다르게 정했을 때의 결과는 계산하지 않았다.
+
+## 12. 재현 정보
 
 - 보고서를 만들 때의 마지막 커밋 {commit()}, 코드·자료 내용으로 만든 판본 {version()}
 - 자료 파일을 만든 날 {collected()}, 계산 기간 {lines["R′"].index[0]:%Y-%m-%d} ~ {lines["R′"].index[-1]:%Y-%m-%d}, 시작 잔고 {rules["start_cash"]:,}원
