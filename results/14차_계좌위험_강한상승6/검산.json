@@ -1,0 +1,457 @@
+{
+  "down_index_days": {
+    "상승": {
+      "강한 상승에만 6%": {
+        "defense_rate": 87.45297105853781,
+        "index_mean": -1.5897562727819985,
+        "observations": 157,
+        "strategy_mean": -0.1994671796446678
+      },
+      "고정 3%": {
+        "defense_rate": 91.30924263312218,
+        "index_mean": -1.5897562727819985,
+        "observations": 157,
+        "strategy_mean": -0.1381618603922039
+      },
+      "고정 6%": {
+        "defense_rate": 87.59463503901944,
+        "index_mean": -1.5897562727819985,
+        "observations": 157,
+        "strategy_mean": -0.19721506762868848
+      }
+    },
+    "하락": {
+      "강한 상승에만 6%": {
+        "defense_rate": 95.12219540092477,
+        "index_mean": -3.9687484436514304,
+        "observations": 269,
+        "strategy_mean": -0.19358779411015622
+      },
+      "고정 3%": {
+        "defense_rate": 96.07662438256281,
+        "index_mean": -3.9687484436514304,
+        "observations": 269,
+        "strategy_mean": -0.15570890875563784
+      },
+      "고정 6%": {
+        "defense_rate": 95.0991158564988,
+        "index_mean": -3.9687484436514304,
+        "observations": 269,
+        "strategy_mean": -0.1945037631703636
+      }
+    }
+  },
+  "input_sha256": {
+    "financials.json": "dddac599f59fad3affe54ae3f5b064a0045ef8be1ad87dbe1422477622f31213",
+    "indices.json": "c493d678c29e4600d2a32f16f08f9adf22a51b70449481eb460394182d7df9af",
+    "ohlcv.json": "7ed4b00f4933c02ebcc796e254deb72d017ce25df1baeabc5f838fdc4032cb64",
+    "run_backtest.py": "4d4c332b2b1bfcdf56639de4387fd95f9e116d30fb3179c9dafeba1fad87af8c",
+    "universe.json": "3e757ef65d40988d8fae4299f1dfca66828600caa395fb4c99a4e35aca8ac778",
+    "선행_85상승·56하락_구간.csv": "40e5154604d7dcc9cffab082a5a10cd38abcd977b369e12adadf36ec04e63da6"
+  },
+  "paired_vs_fixed3": {
+    "상승": {
+      "2025": {
+        "강한 상승에만 6%": {
+          "ahead": 29,
+          "behind": 7,
+          "mean_delta_pp": 0.6566029377878487,
+          "median_delta_pp": 0.5828631999999834,
+          "ties": 1
+        },
+        "고정 6%": {
+          "ahead": 29,
+          "behind": 7,
+          "mean_delta_pp": 0.6566029377878487,
+          "median_delta_pp": 0.5828631999999834,
+          "ties": 1
+        }
+      },
+      "2026": {
+        "강한 상승에만 6%": {
+          "ahead": 18,
+          "behind": 12,
+          "mean_delta_pp": 0.15564127935462613,
+          "median_delta_pp": 0.0,
+          "ties": 18
+        },
+        "고정 6%": {
+          "ahead": 21,
+          "behind": 13,
+          "mean_delta_pp": 0.17414228706295865,
+          "median_delta_pp": 0.0,
+          "ties": 14
+        }
+      },
+      "전체": {
+        "강한 상승에만 6%": {
+          "ahead": 47,
+          "behind": 19,
+          "mean_delta_pp": 0.373706942437323,
+          "median_delta_pp": 0.11747250438982615,
+          "ties": 19
+        },
+        "고정 6%": {
+          "ahead": 50,
+          "behind": 20,
+          "mean_delta_pp": 0.3841545703196755,
+          "median_delta_pp": 0.19646999999998194,
+          "ties": 15
+        }
+      }
+    },
+    "하락": {
+      "2025": {
+        "강한 상승에만 6%": {
+          "ahead": 0,
+          "behind": 3,
+          "mean_delta_pp": -1.542228571181292,
+          "median_delta_pp": -1.4702654327194193,
+          "ties": 0
+        },
+        "고정 6%": {
+          "ahead": 0,
+          "behind": 3,
+          "mean_delta_pp": -1.542228571181292,
+          "median_delta_pp": -1.4702654327194193,
+          "ties": 0
+        }
+      },
+      "2026": {
+        "강한 상승에만 6%": {
+          "ahead": 6,
+          "behind": 3,
+          "mean_delta_pp": 0.045263713698709344,
+          "median_delta_pp": 0.0,
+          "ties": 44
+        },
+        "고정 6%": {
+          "ahead": 6,
+          "behind": 3,
+          "mean_delta_pp": 0.053805791528897404,
+          "median_delta_pp": 0.0,
+          "ties": 44
+        }
+      },
+      "전체": {
+        "강한 상승에만 6%": {
+          "ahead": 6,
+          "behind": 6,
+          "mean_delta_pp": -0.03978051584843358,
+          "median_delta_pp": 0.0,
+          "ties": 44
+        },
+        "고정 6%": {
+          "ahead": 6,
+          "behind": 6,
+          "mean_delta_pp": -0.03169604933057703,
+          "median_delta_pp": 0.0,
+          "ties": 44
+        }
+      }
+    }
+  },
+  "regime_days": {
+    "상승": {
+      "강한 상승에만 6%": {
+        "all_days": 680,
+        "days_above_current_cap_before_new_orders": 0,
+        "days_with_6pct": 439,
+        "highest_reserved_after_pct": 5.0659300640139
+      },
+      "고정 3%": {
+        "all_days": 680,
+        "days_above_current_cap_before_new_orders": 67,
+        "days_with_6pct": 0,
+        "highest_reserved_after_pct": 3.058084236004789
+      },
+      "고정 6%": {
+        "all_days": 680,
+        "days_above_current_cap_before_new_orders": 0,
+        "days_with_6pct": 680,
+        "highest_reserved_after_pct": 5.0659300640139
+      }
+    },
+    "하락": {
+      "강한 상승에만 6%": {
+        "all_days": 448,
+        "days_above_current_cap_before_new_orders": 43,
+        "days_with_6pct": 43,
+        "highest_reserved_after_pct": 5.066904035805161
+      },
+      "고정 3%": {
+        "all_days": 448,
+        "days_above_current_cap_before_new_orders": 16,
+        "days_with_6pct": 0,
+        "highest_reserved_after_pct": 3.0699466984450625
+      },
+      "고정 6%": {
+        "all_days": 448,
+        "days_above_current_cap_before_new_orders": 0,
+        "days_with_6pct": 448,
+        "highest_reserved_after_pct": 5.066904035805161
+      }
+    }
+  },
+  "windows": {
+    "상승": {
+      "2025": {
+        "강한 상승에만 6%": {
+          "buys": 403,
+          "index_mean": 7.638507351919266,
+          "loss_windows": 2,
+          "mean_return": 3.191869692999446,
+          "median_mdd": 1.051381540050056,
+          "median_return": 3.1613421877151104,
+          "positive_5": 7,
+          "risk_blocks": 0,
+          "stock": 52.0196861547144,
+          "windows": 37,
+          "worst_mdd": 3.2939513799298714
+        },
+        "고정 3%": {
+          "buys": 395,
+          "index_mean": 7.638507351919266,
+          "loss_windows": 3,
+          "mean_return": 2.5352667552115973,
+          "median_mdd": 0.6568804111098725,
+          "median_return": 2.678967328589321,
+          "positive_5": 2,
+          "risk_blocks": 335,
+          "stock": 35.194689473025726,
+          "windows": 37,
+          "worst_mdd": 2.294128813680407
+        },
+        "고정 6%": {
+          "buys": 403,
+          "index_mean": 7.638507351919266,
+          "loss_windows": 2,
+          "mean_return": 3.191869692999446,
+          "median_mdd": 1.051381540050056,
+          "median_return": 3.1613421877151104,
+          "positive_5": 7,
+          "risk_blocks": 0,
+          "stock": 52.0196861547144,
+          "windows": 37,
+          "worst_mdd": 3.2939513799298714
+        }
+      },
+      "2026": {
+        "강한 상승에만 6%": {
+          "buys": 425,
+          "index_mean": 11.76571065488078,
+          "loss_windows": 12,
+          "mean_return": 1.2664565483003731,
+          "median_mdd": 0.5959435499999999,
+          "median_return": 0.891079933715555,
+          "positive_5": 0,
+          "risk_blocks": 2,
+          "stock": 22.27405915551487,
+          "windows": 48,
+          "worst_mdd": 2.8595172974033356
+        },
+        "고정 3%": {
+          "buys": 408,
+          "index_mean": 11.76571065488078,
+          "loss_windows": 11,
+          "mean_return": 1.1108152689457471,
+          "median_mdd": 0.4372817034464571,
+          "median_return": 1.0596741511239571,
+          "positive_5": 0,
+          "risk_blocks": 592,
+          "stock": 16.087733770487382,
+          "windows": 48,
+          "worst_mdd": 1.8175983021248787
+        },
+        "고정 6%": {
+          "buys": 427,
+          "index_mean": 11.76571065488078,
+          "loss_windows": 12,
+          "mean_return": 1.2849575560087056,
+          "median_mdd": 0.5959435499999999,
+          "median_return": 0.891079933715555,
+          "positive_5": 0,
+          "risk_blocks": 0,
+          "stock": 22.396452228198882,
+          "windows": 48,
+          "worst_mdd": 2.8595172974033356
+        }
+      },
+      "전체": {
+        "강한 상승에만 6%": {
+          "buys": 828,
+          "index_mean": 9.96916333476812,
+          "loss_windows": 14,
+          "mean_return": 2.104577564228205,
+          "median_mdd": 0.8933385049999965,
+          "median_return": 2.2367860300000153,
+          "positive_5": 7,
+          "risk_blocks": 2,
+          "stock": 35.22215561398996,
+          "windows": 85,
+          "worst_mdd": 3.2939513799298714
+        },
+        "고정 3%": {
+          "buys": 803,
+          "index_mean": 9.96916333476812,
+          "loss_windows": 14,
+          "mean_return": 1.7308706217908818,
+          "median_mdd": 0.5137406593138327,
+          "median_return": 1.7816186249999921,
+          "positive_5": 2,
+          "risk_blocks": 927,
+          "stock": 24.40487919394525,
+          "windows": 85,
+          "worst_mdd": 2.294128813680407
+        },
+        "고정 6%": {
+          "buys": 830,
+          "index_mean": 9.96916333476812,
+          "loss_windows": 14,
+          "mean_return": 2.1150251921105574,
+          "median_mdd": 0.8933385049999965,
+          "median_return": 2.295648249999993,
+          "positive_5": 7,
+          "risk_blocks": 0,
+          "stock": 35.29127170209387,
+          "windows": 85,
+          "worst_mdd": 3.2939513799298714
+        }
+      }
+    },
+    "하락": {
+      "2025": {
+        "강한 상승에만 6%": {
+          "buys": 34,
+          "defense_rate": 28.674232993717116,
+          "index_mean": -6.99937462804926,
+          "loss_windows": 3,
+          "mean_return": -4.9923576390992945,
+          "median_mdd": 5.054927731325954,
+          "median_return": -4.8080359797432966,
+          "positive_5": 0,
+          "risk_blocks": 0,
+          "stock": 30.23200375612407,
+          "windows": 3,
+          "worst_mdd": 6.124932793997129
+        },
+        "고정 3%": {
+          "buys": 28,
+          "defense_rate": 50.70803819969898,
+          "index_mean": -6.99937462804926,
+          "loss_windows": 3,
+          "mean_return": -3.4501290679180023,
+          "median_mdd": 3.5651172421190647,
+          "median_return": -3.337770547023877,
+          "positive_5": 0,
+          "risk_blocks": 14,
+          "stock": 19.42480415736245,
+          "windows": 3,
+          "worst_mdd": 4.0537115292559545
+        },
+        "고정 6%": {
+          "buys": 34,
+          "defense_rate": 28.674232993717116,
+          "index_mean": -6.99937462804926,
+          "loss_windows": 3,
+          "mean_return": -4.9923576390992945,
+          "median_mdd": 5.054927731325954,
+          "median_return": -4.8080359797432966,
+          "positive_5": 0,
+          "risk_blocks": 0,
+          "stock": 30.23200375612407,
+          "windows": 3,
+          "worst_mdd": 6.124932793997129
+        }
+      },
+      "2026": {
+        "강한 상승에만 6%": {
+          "buys": 229,
+          "defense_rate": 98.80789103407395,
+          "index_mean": -10.788144058899455,
+          "loss_windows": 31,
+          "mean_return": -0.1286064325831608,
+          "median_mdd": 0.5358145449246843,
+          "median_return": -0.07927879999999332,
+          "positive_5": 0,
+          "risk_blocks": 9,
+          "stock": 8.516731808406814,
+          "windows": 53,
+          "worst_mdd": 6.792490706761612
+        },
+        "고정 3%": {
+          "buys": 220,
+          "defense_rate": 98.38832198260793,
+          "index_mean": -10.788144058899455,
+          "loss_windows": 35,
+          "mean_return": -0.17387014628187014,
+          "median_mdd": 0.5358145449246843,
+          "median_return": -0.09737106046904254,
+          "positive_5": 0,
+          "risk_blocks": 83,
+          "stock": 7.296501856044736,
+          "windows": 53,
+          "worst_mdd": 4.976511468474287
+        },
+        "고정 6%": {
+          "buys": 235,
+          "defense_rate": 98.88707126918715,
+          "index_mean": -10.788144058899455,
+          "loss_windows": 31,
+          "mean_return": -0.12006435475297272,
+          "median_mdd": 0.5358145449246843,
+          "median_return": -0.07927879999999332,
+          "positive_5": 0,
+          "risk_blocks": 0,
+          "stock": 8.655331846706803,
+          "windows": 53,
+          "worst_mdd": 6.792490706761612
+        }
+      },
+      "전체": {
+        "강한 상승에만 6%": {
+          "buys": 263,
+          "defense_rate": 96.32349432252474,
+          "index_mean": -10.585174267961051,
+          "loss_windows": 34,
+          "mean_return": -0.3891645329322394,
+          "median_mdd": 0.5433057652354245,
+          "median_return": -0.09663207970571075,
+          "positive_5": 0,
+          "risk_blocks": 9,
+          "stock": 9.680049948463095,
+          "windows": 56,
+          "worst_mdd": 6.792490706761612
+        },
+        "고정 3%": {
+          "buys": 248,
+          "defense_rate": 96.69930784095533,
+          "index_mean": -10.585174267961051,
+          "loss_windows": 38,
+          "mean_return": -0.3493840170838058,
+          "median_mdd": 0.5433057652354245,
+          "median_return": -0.12062150000000105,
+          "positive_5": 0,
+          "risk_blocks": 97,
+          "stock": 7.94623233647247,
+          "windows": 56,
+          "worst_mdd": 4.976511468474287
+        },
+        "고정 6%": {
+          "buys": 269,
+          "defense_rate": 96.39986969730082,
+          "index_mean": -10.585174267961051,
+          "loss_windows": 34,
+          "mean_return": -0.3810800664143828,
+          "median_mdd": 0.5433057652354245,
+          "median_return": -0.09663207970571075,
+          "positive_5": 0,
+          "risk_blocks": 0,
+          "stock": 9.8112249847113,
+          "windows": 56,
+          "worst_mdd": 6.792490706761612
+        }
+      }
+    }
+  }
+}

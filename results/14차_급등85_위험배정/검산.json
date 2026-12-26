@@ -1,0 +1,258 @@
+{
+  "input_sha256": {
+    "financials.json": "dddac599f59fad3affe54ae3f5b064a0045ef8be1ad87dbe1422477622f31213",
+    "indices.json": "c493d678c29e4600d2a32f16f08f9adf22a51b70449481eb460394182d7df9af",
+    "ohlcv.json": "7ed4b00f4933c02ebcc796e254deb72d017ce25df1baeabc5f838fdc4032cb64",
+    "run_backtest.py": "4d4c332b2b1bfcdf56639de4387fd95f9e116d30fb3179c9dafeba1fad87af8c",
+    "universe.json": "3e757ef65d40988d8fae4299f1dfca66828600caa395fb4c99a4e35aca8ac778",
+    "급등85_기준_구간.csv": "3073b4577e66a60848ca82b92ed871ab1c77cc9ac28afa5c20c804d9384c8d5c"
+  },
+  "paired": {
+    "2025": {
+      "ahead": 23,
+      "behind": 13,
+      "mean_delta_pp": 0.5720291114184369,
+      "ties": 1
+    },
+    "2026": {
+      "ahead": 18,
+      "behind": 12,
+      "mean_delta_pp": 0.2150162863600598,
+      "ties": 18
+    },
+    "전체": {
+      "ahead": 41,
+      "behind": 25,
+      "mean_delta_pp": 0.3704218690325298,
+      "ties": 19
+    }
+  },
+  "summary": {
+    "2025": {
+      "baseline": {
+        "buys": 392,
+        "day_reasons": {
+          "가격·보유 상한 등": 70,
+          "계좌 3%만으로 미체결": 28,
+          "계좌 3%와 다른 사유 혼합": 14,
+          "기존 보유 종목만 후보": 1,
+          "신규 체결": 113,
+          "진입 후보 없음": 10
+        },
+        "leader_filled_median_allocation": 4.891056,
+        "leader_filled_median_stop": 8.685160619007139,
+        "mean_return": 1.9632376437931602,
+        "mean_stock": 33.20311974031987,
+        "median_return": 2.00531359442071,
+        "positive_5": 0,
+        "post_entry_2atr_bound_median_allocation": 6.201968309153106,
+        "post_entry_2atr_bound_median_stop": 7.773227196118384,
+        "post_entry_account_risk_block_days": 113,
+        "post_entry_close_stock_mean": 36.69296815732664,
+        "post_entry_days": 236,
+        "post_entry_fill_binding": {
+          "거래 0.5%·2 ATR": 31,
+          "계좌 3%·잔여 위험": 129,
+          "종목 한도": 1
+        },
+        "post_entry_fill_median_allocation": 0.3012735365026477,
+        "post_entry_open_risk_median": 2.978416033703487,
+        "post_entry_order_status": {
+          "10종목 보유 상한": 462,
+          "계좌위험 잔여 부족": 442,
+          "상승 갭 +3% 초과": 74,
+          "체결": 161
+        },
+        "windows": 37,
+        "worst_mdd": 2.1666139299298726
+      },
+      "shorter_stop": {
+        "buys": 395,
+        "day_reasons": {
+          "가격·보유 상한 등": 103,
+          "계좌 3%만으로 미체결": 17,
+          "계좌 3%와 다른 사유 혼합": 6,
+          "기존 보유 종목만 후보": 4,
+          "신규 체결": 96,
+          "진입 후보 없음": 10
+        },
+        "leader_filled_median_allocation": 5.344326,
+        "leader_filled_median_stop": 8.465027632931884,
+        "mean_return": 2.5352667552115973,
+        "mean_stock": 35.194689473025726,
+        "median_return": 2.678967328589321,
+        "positive_5": 2,
+        "post_entry_2atr_bound_median_allocation": 6.4321898571042375,
+        "post_entry_2atr_bound_median_stop": 7.360963116097276,
+        "post_entry_account_risk_block_days": 75,
+        "post_entry_close_stock_mean": 38.922287260436434,
+        "post_entry_days": 236,
+        "post_entry_fill_binding": {
+          "거래 0.5%·2 ATR": 35,
+          "계좌 3%·잔여 위험": 111,
+          "종목 한도": 1
+        },
+        "post_entry_fill_median_allocation": 0.4258923723470953,
+        "post_entry_open_risk_median": 2.9661018684072147,
+        "post_entry_order_status": {
+          "10종목 보유 상한": 614,
+          "계좌위험 잔여 부족": 260,
+          "상승 갭 +3% 초과": 58,
+          "체결": 147
+        },
+        "windows": 37,
+        "worst_mdd": 2.294128813680407
+      }
+    },
+    "2026": {
+      "baseline": {
+        "buys": 407,
+        "day_reasons": {
+          "가격·보유 상한 등": 63,
+          "계좌 3%만으로 미체결": 18,
+          "계좌 3%와 다른 사유 혼합": 15,
+          "기존 보유 종목만 후보": 4,
+          "신규 체결": 124,
+          "진입 후보 없음": 71
+        },
+        "leader_filled_median_allocation": 2.6846077566341053,
+        "leader_filled_median_stop": 14.361182621366218,
+        "mean_return": 0.8957989825856874,
+        "mean_stock": 14.949218005498057,
+        "median_return": 0.696821022376537,
+        "positive_5": 0,
+        "post_entry_2atr_bound_median_allocation": 3.220176092286062,
+        "post_entry_2atr_bound_median_stop": 14.544648820409666,
+        "post_entry_account_risk_block_days": 82,
+        "post_entry_close_stock_mean": 17.541487903147452,
+        "post_entry_days": 295,
+        "post_entry_fill_binding": {
+          "거래 0.5%·2 ATR": 120,
+          "계좌 3%·잔여 위험": 107
+        },
+        "post_entry_fill_median_allocation": 2.4775756006045113,
+        "post_entry_open_risk_median": 2.522111849529771,
+        "post_entry_order_status": {
+          "10종목 보유 상한": 702,
+          "계좌위험 잔여 부족": 419,
+          "상승 갭 +3% 초과": 77,
+          "체결": 227
+        },
+        "windows": 48,
+        "worst_mdd": 1.9492384682619157
+      },
+      "shorter_stop": {
+        "buys": 408,
+        "day_reasons": {
+          "가격·보유 상한 등": 63,
+          "계좌 3%만으로 미체결": 15,
+          "계좌 3%와 다른 사유 혼합": 11,
+          "기존 보유 종목만 후보": 4,
+          "신규 체결": 131,
+          "진입 후보 없음": 71
+        },
+        "leader_filled_median_allocation": 3.1143524908566547,
+        "leader_filled_median_stop": 13.341067686530632,
+        "mean_return": 1.1108152689457471,
+        "mean_stock": 16.087733770487382,
+        "median_return": 1.0596741511239571,
+        "positive_5": 0,
+        "post_entry_2atr_bound_median_allocation": 3.585298761993254,
+        "post_entry_2atr_bound_median_stop": 13.341067686530632,
+        "post_entry_account_risk_block_days": 82,
+        "post_entry_close_stock_mean": 18.874055233700826,
+        "post_entry_days": 295,
+        "post_entry_fill_binding": {
+          "거래 0.5%·2 ATR": 121,
+          "계좌 3%·잔여 위험": 117
+        },
+        "post_entry_fill_median_allocation": 2.6637042479617596,
+        "post_entry_open_risk_median": 2.5038064822828616,
+        "post_entry_order_status": {
+          "10종목 보유 상한": 648,
+          "계좌위험 잔여 부족": 498,
+          "상승 갭 +3% 초과": 102,
+          "체결": 238
+        },
+        "windows": 48,
+        "worst_mdd": 1.8175983021248787
+      }
+    },
+    "전체": {
+      "baseline": {
+        "buys": 799,
+        "day_reasons": {
+          "가격·보유 상한 등": 133,
+          "계좌 3%만으로 미체결": 46,
+          "계좌 3%와 다른 사유 혼합": 29,
+          "기존 보유 종목만 후보": 5,
+          "신규 체결": 237,
+          "진입 후보 없음": 81
+        },
+        "leader_filled_median_allocation": 3.3,
+        "leader_filled_median_stop": 10.247754832883906,
+        "mean_return": 1.360448752758352,
+        "mean_stock": 22.895034054773436,
+        "median_return": 1.4444572325682747,
+        "positive_5": 0,
+        "post_entry_2atr_bound_median_allocation": 3.458369866296113,
+        "post_entry_2atr_bound_median_stop": 13.670706256004564,
+        "post_entry_account_risk_block_days": 195,
+        "post_entry_close_stock_mean": 26.053256905004872,
+        "post_entry_days": 531,
+        "post_entry_fill_binding": {
+          "거래 0.5%·2 ATR": 151,
+          "계좌 3%·잔여 위험": 236,
+          "종목 한도": 1
+        },
+        "post_entry_fill_median_allocation": 0.8511518778593994,
+        "post_entry_open_risk_median": 2.961765654884239,
+        "post_entry_order_status": {
+          "10종목 보유 상한": 1164,
+          "계좌위험 잔여 부족": 861,
+          "상승 갭 +3% 초과": 151,
+          "체결": 388
+        },
+        "windows": 85,
+        "worst_mdd": 2.1666139299298726
+      },
+      "shorter_stop": {
+        "buys": 803,
+        "day_reasons": {
+          "가격·보유 상한 등": 166,
+          "계좌 3%만으로 미체결": 32,
+          "계좌 3%와 다른 사유 혼합": 17,
+          "기존 보유 종목만 후보": 8,
+          "신규 체결": 227,
+          "진입 후보 없음": 81
+        },
+        "leader_filled_median_allocation": 3.715208894467483,
+        "leader_filled_median_stop": 9.81497010045335,
+        "mean_return": 1.7308706217908818,
+        "mean_stock": 24.40487919394525,
+        "median_return": 1.7816186249999921,
+        "positive_5": 2,
+        "post_entry_2atr_bound_median_allocation": 3.7556637247981017,
+        "post_entry_2atr_bound_median_stop": 12.767418911872454,
+        "post_entry_account_risk_block_days": 157,
+        "post_entry_close_stock_mean": 27.78438057891665,
+        "post_entry_days": 531,
+        "post_entry_fill_binding": {
+          "거래 0.5%·2 ATR": 156,
+          "계좌 3%·잔여 위험": 228,
+          "종목 한도": 1
+        },
+        "post_entry_fill_median_allocation": 1.6346903848737184,
+        "post_entry_open_risk_median": 2.954823933524523,
+        "post_entry_order_status": {
+          "10종목 보유 상한": 1262,
+          "계좌위험 잔여 부족": 758,
+          "상승 갭 +3% 초과": 160,
+          "체결": 385
+        },
+        "windows": 85,
+        "worst_mdd": 2.294128813680407
+      }
+    }
+  }
+}

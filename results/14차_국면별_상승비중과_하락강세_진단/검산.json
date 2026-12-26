@@ -1,0 +1,372 @@
+{
+  "policy": {
+    "상승29": {
+      "현행": {
+        "mean_ret8": 1.9482202216962112,
+        "median_ret8": 1.4821202760308738,
+        "stock": 33.41032496892267,
+        "worst_mdd": 3.4616071049801134,
+        "hit5": 2,
+        "hit10": 0,
+        "focus_fills": 67,
+        "focus_over_10pct": 0,
+        "focus_avg_fill_weight": 5.131367942633276
+      },
+      "돌파 주도주만 거래당 1%": {
+        "mean_ret8": 2.0842693493728826,
+        "median_ret8": 1.861517409080471,
+        "stock": 33.66132318102161,
+        "worst_mdd": 3.6988618220796132,
+        "hit5": 3,
+        "hit10": 0,
+        "focus_fills": 71,
+        "focus_over_10pct": 0,
+        "focus_avg_fill_weight": 6.444882022941045
+      },
+      "돌파 주도주만 종목 비중 15%": {
+        "mean_ret8": 1.9560842389375912,
+        "median_ret8": 1.5084289912523419,
+        "stock": 33.49331216692531,
+        "worst_mdd": 3.4616071049801134,
+        "hit5": 2,
+        "hit10": 0,
+        "focus_fills": 67,
+        "focus_over_10pct": 1,
+        "focus_avg_fill_weight": 5.179803916048471
+      }
+    },
+    "하락56": {
+      "현행": {
+        "mean_ret8": -0.6512503070049144,
+        "median_ret8": -0.1649277499999935,
+        "stock": 9.968425168014612,
+        "worst_mdd": 10.43584370316043,
+        "hit5": 0,
+        "hit10": 0,
+        "focus_fills": 19,
+        "focus_over_10pct": 0,
+        "focus_avg_fill_weight": 4.644576244330719
+      },
+      "돌파 주도주만 거래당 1%": {
+        "mean_ret8": -0.6926706362411867,
+        "median_ret8": -0.1649277499999935,
+        "stock": 10.109597754968265,
+        "worst_mdd": 10.259540309867976,
+        "hit5": 0,
+        "hit10": 0,
+        "focus_fills": 19,
+        "focus_over_10pct": 0,
+        "focus_avg_fill_weight": 6.093555148149055
+      },
+      "돌파 주도주만 종목 비중 15%": {
+        "mean_ret8": -0.6512503070049144,
+        "median_ret8": -0.1649277499999935,
+        "stock": 9.968425168014612,
+        "worst_mdd": 10.43584370316043,
+        "hit5": 0,
+        "hit10": 0,
+        "focus_fills": 19,
+        "focus_over_10pct": 0,
+        "focus_avg_fill_weight": 4.644576244330719
+      }
+    }
+  },
+  "exposure": {
+    "강한 상승": {
+      "n": 131,
+      "mean_stock": 52.30401313860283,
+      "max_stock": 87.50251312554282,
+      "max_risk": 6.863315272968358
+    },
+    "나머지": {
+      "n": 101,
+      "mean_stock": 8.904650214189001,
+      "max_stock": 23.67207168083036,
+      "max_risk": 2.9998536595197134
+    },
+    "강한 상승 및 충격 주식 상한 50%": {
+      "n": 107,
+      "mean_stock": 46.6113226990729,
+      "max_stock": 52.01951581330533,
+      "max_risk": 6.863315272968358
+    },
+    "강한 상승 및 충격 주식 상한 100%": {
+      "n": 24,
+      "mean_stock": 77.68392468150712,
+      "max_stock": 87.50251312554282,
+      "max_risk": 6.833431905145697
+    }
+  },
+  "stock_features": {
+    "사후 하락56": {
+      "공통 자격 전체": {
+        "total_starts": 56,
+        "covered_starts": 56,
+        "n": 654,
+        "mean_net8_when_available": -4.535744186073177,
+        "mean_positive_share_when_available": 0.3508519710331685,
+        "pooled_positive_share": 0.3425076452599388,
+        "paired_mean_gain_active_pp": 0.0,
+        "feature_prevalence_winners": 1.0,
+        "feature_prevalence_others": 1.0
+      },
+      "20일 절대수익률 양수": {
+        "total_starts": 56,
+        "covered_starts": 56,
+        "n": 504,
+        "mean_net8_when_available": -3.8944299782007095,
+        "mean_positive_share_when_available": 0.36321419156240586,
+        "pooled_positive_share": 0.3551587301587302,
+        "paired_mean_gain_active_pp": 0.6413142078724676,
+        "feature_prevalence_winners": 0.7991071428571429,
+        "feature_prevalence_others": 0.7558139534883721
+      },
+      "20일·60일 초과수익률 양수": {
+        "total_starts": 56,
+        "covered_starts": 56,
+        "n": 486,
+        "mean_net8_when_available": -4.849819581913152,
+        "mean_positive_share_when_available": 0.33898081085581083,
+        "pooled_positive_share": 0.345679012345679,
+        "paired_mean_gain_active_pp": -0.3140753958399753,
+        "feature_prevalence_winners": 0.75,
+        "feature_prevalence_others": 0.7395348837209302
+      },
+      "20일선·60일선 위": {
+        "total_starts": 56,
+        "covered_starts": 56,
+        "n": 461,
+        "mean_net8_when_available": -4.379615972191112,
+        "mean_positive_share_when_available": 0.35036976911976914,
+        "pooled_positive_share": 0.3362255965292842,
+        "paired_mean_gain_active_pp": 0.15612821388206508,
+        "feature_prevalence_winners": 0.6919642857142857,
+        "feature_prevalence_others": 0.7116279069767442
+      },
+      "직전 20일 최고종가 5% 이내": {
+        "total_starts": 56,
+        "covered_starts": 55,
+        "n": 290,
+        "mean_net8_when_available": -4.676081895133643,
+        "mean_positive_share_when_available": 0.3387373737373737,
+        "pooled_positive_share": 0.33448275862068966,
+        "paired_mean_gain_active_pp": -0.21717943257237055,
+        "feature_prevalence_winners": 0.4330357142857143,
+        "feature_prevalence_others": 0.44883720930232557
+      },
+      "최근 시장 하락일 절반 이상 종목 상승": {
+        "total_starts": 56,
+        "covered_starts": 56,
+        "n": 260,
+        "mean_net8_when_available": -2.061105447534868,
+        "mean_positive_share_when_available": 0.39788832199546487,
+        "pooled_positive_share": 0.38846153846153847,
+        "paired_mean_gain_active_pp": 2.4746387385383093,
+        "feature_prevalence_winners": 0.45089285714285715,
+        "feature_prevalence_others": 0.3697674418604651
+      },
+      "20일 자체 상승·20일과 60일 지수 초과": {
+        "total_starts": 56,
+        "covered_starts": 56,
+        "n": 427,
+        "mean_net8_when_available": -4.160501156519539,
+        "mean_positive_share_when_available": 0.3582308068915212,
+        "pooled_positive_share": 0.3583138173302108,
+        "paired_mean_gain_active_pp": 0.3752430295536383,
+        "feature_prevalence_winners": 0.6830357142857143,
+        "feature_prevalence_others": 0.6372093023255814
+      },
+      "20일 자체 상승·지수 초과·고점 근접": {
+        "total_starts": 56,
+        "covered_starts": 55,
+        "n": 227,
+        "mean_net8_when_available": -6.656967219949415,
+        "mean_positive_share_when_available": 0.2631313131313131,
+        "pooled_positive_share": 0.31718061674008813,
+        "paired_mean_gain_active_pp": -2.198064757388143,
+        "feature_prevalence_winners": 0.32142857142857145,
+        "feature_prevalence_others": 0.36046511627906974
+      }
+    },
+    "사전 하락130": {
+      "공통 자격 전체": {
+        "total_starts": 130,
+        "covered_starts": 130,
+        "n": 1421,
+        "mean_net8_when_available": 0.48726119553914454,
+        "mean_positive_share_when_available": 0.48006288751734094,
+        "pooled_positive_share": 0.4595355383532723,
+        "paired_mean_gain_active_pp": 0.0,
+        "feature_prevalence_winners": 1.0,
+        "feature_prevalence_others": 1.0
+      },
+      "20일 절대수익률 양수": {
+        "total_starts": 130,
+        "covered_starts": 130,
+        "n": 1142,
+        "mean_net8_when_available": 0.33319149266573916,
+        "mean_positive_share_when_available": 0.485047526631237,
+        "pooled_positive_share": 0.46672504378283713,
+        "paired_mean_gain_active_pp": -0.15406970287340535,
+        "feature_prevalence_winners": 0.8162327718223583,
+        "feature_prevalence_others": 0.79296875
+      },
+      "20일·60일 초과수익률 양수": {
+        "total_starts": 130,
+        "covered_starts": 130,
+        "n": 1194,
+        "mean_net8_when_available": 0.5004392068766493,
+        "mean_positive_share_when_available": 0.48149482827114404,
+        "pooled_positive_share": 0.4631490787269682,
+        "paired_mean_gain_active_pp": 0.013178011337504828,
+        "feature_prevalence_winners": 0.8468606431852986,
+        "feature_prevalence_others": 0.8346354166666666
+      },
+      "20일선·60일선 위": {
+        "total_starts": 130,
+        "covered_starts": 130,
+        "n": 1017,
+        "mean_net8_when_available": 0.09053953939560937,
+        "mean_positive_share_when_available": 0.4689013123628508,
+        "pooled_positive_share": 0.4464110127826942,
+        "paired_mean_gain_active_pp": -0.39672165614353516,
+        "feature_prevalence_winners": 0.6952526799387443,
+        "feature_prevalence_others": 0.7330729166666666
+      },
+      "직전 20일 최고종가 5% 이내": {
+        "total_starts": 130,
+        "covered_starts": 129,
+        "n": 711,
+        "mean_net8_when_available": 0.18602111464913051,
+        "mean_positive_share_when_available": 0.481648153741177,
+        "pooled_positive_share": 0.459915611814346,
+        "paired_mean_gain_active_pp": -0.37294008224479774,
+        "feature_prevalence_winners": 0.5007656967840735,
+        "feature_prevalence_others": 0.5
+      },
+      "최근 시장 하락일 절반 이상 종목 상승": {
+        "total_starts": 130,
+        "covered_starts": 130,
+        "n": 610,
+        "mean_net8_when_available": 0.9452813506340092,
+        "mean_positive_share_when_available": 0.48228632478632477,
+        "pooled_positive_share": 0.45081967213114754,
+        "paired_mean_gain_active_pp": 0.4580201550948647,
+        "feature_prevalence_winners": 0.4211332312404288,
+        "feature_prevalence_others": 0.4361979166666667
+      },
+      "20일 자체 상승·20일과 60일 지수 초과": {
+        "total_starts": 130,
+        "covered_starts": 130,
+        "n": 1053,
+        "mean_net8_when_available": 0.2308423549625875,
+        "mean_positive_share_when_available": 0.48385941547140643,
+        "pooled_positive_share": 0.4681861348528015,
+        "paired_mean_gain_active_pp": -0.25641884057655706,
+        "feature_prevalence_winners": 0.7549770290964778,
+        "feature_prevalence_others": 0.7291666666666666
+      },
+      "20일 자체 상승·지수 초과·고점 근접": {
+        "total_starts": 130,
+        "covered_starts": 129,
+        "n": 626,
+        "mean_net8_when_available": -0.39137370507320274,
+        "mean_positive_share_when_available": 0.4535238878262134,
+        "pooled_positive_share": 0.46485623003194887,
+        "paired_mean_gain_active_pp": -0.950334901967131,
+        "feature_prevalence_winners": 0.445635528330781,
+        "feature_prevalence_others": 0.4361979166666667
+      }
+    },
+    "두 조건 동시": {
+      "공통 자격 전체": {
+        "total_starts": 37,
+        "covered_starts": 37,
+        "n": 406,
+        "mean_net8_when_available": -5.27306940199453,
+        "mean_positive_share_when_available": 0.348949588655471,
+        "pooled_positive_share": 0.3275862068965517,
+        "paired_mean_gain_active_pp": 0.0,
+        "feature_prevalence_winners": 1.0,
+        "feature_prevalence_others": 1.0
+      },
+      "20일 절대수익률 양수": {
+        "total_starts": 37,
+        "covered_starts": 37,
+        "n": 330,
+        "mean_net8_when_available": -4.4300319512371615,
+        "mean_positive_share_when_available": 0.37738706488706486,
+        "pooled_positive_share": 0.3575757575757576,
+        "paired_mean_gain_active_pp": 0.8430374507573674,
+        "feature_prevalence_winners": 0.8872180451127819,
+        "feature_prevalence_others": 0.7765567765567766
+      },
+      "20일·60일 초과수익률 양수": {
+        "total_starts": 37,
+        "covered_starts": 37,
+        "n": 338,
+        "mean_net8_when_available": -5.654483427658115,
+        "mean_positive_share_when_available": 0.3475870975870976,
+        "pooled_positive_share": 0.34023668639053256,
+        "paired_mean_gain_active_pp": -0.381414025663586,
+        "feature_prevalence_winners": 0.8646616541353384,
+        "feature_prevalence_others": 0.8168498168498168
+      },
+      "20일선·60일선 위": {
+        "total_starts": 37,
+        "covered_starts": 37,
+        "n": 291,
+        "mean_net8_when_available": -4.813861430835573,
+        "mean_positive_share_when_available": 0.35267540267540265,
+        "pooled_positive_share": 0.32989690721649484,
+        "paired_mean_gain_active_pp": 0.4592079711589568,
+        "feature_prevalence_winners": 0.7218045112781954,
+        "feature_prevalence_others": 0.7142857142857143
+      },
+      "직전 20일 최고종가 5% 이내": {
+        "total_starts": 37,
+        "covered_starts": 36,
+        "n": 186,
+        "mean_net8_when_available": -4.385332239524065,
+        "mean_positive_share_when_available": 0.3574074074074074,
+        "pooled_positive_share": 0.3387096774193548,
+        "paired_mean_gain_active_pp": 0.7908213408806476,
+        "feature_prevalence_winners": 0.47368421052631576,
+        "feature_prevalence_others": 0.45054945054945056
+      },
+      "최근 시장 하락일 절반 이상 종목 상승": {
+        "total_starts": 37,
+        "covered_starts": 37,
+        "n": 180,
+        "mean_net8_when_available": -1.6396520626973587,
+        "mean_positive_share_when_available": 0.4083869583869584,
+        "pooled_positive_share": 0.3888888888888889,
+        "paired_mean_gain_active_pp": 3.6334173392971705,
+        "feature_prevalence_winners": 0.5263157894736842,
+        "feature_prevalence_others": 0.40293040293040294
+      },
+      "20일 자체 상승·20일과 60일 지수 초과": {
+        "total_starts": 37,
+        "covered_starts": 37,
+        "n": 293,
+        "mean_net8_when_available": -4.746842613078364,
+        "mean_positive_share_when_available": 0.37901685401685403,
+        "pooled_positive_share": 0.3651877133105802,
+        "paired_mean_gain_active_pp": 0.526226788916165,
+        "feature_prevalence_winners": 0.8045112781954887,
+        "feature_prevalence_others": 0.6813186813186813
+      },
+      "20일 자체 상승·지수 초과·고점 근접": {
+        "total_starts": 37,
+        "covered_starts": 36,
+        "n": 148,
+        "mean_net8_when_available": -6.336528107358833,
+        "mean_positive_share_when_available": 0.29444444444444445,
+        "pooled_positive_share": 0.35135135135135137,
+        "paired_mean_gain_active_pp": -1.1603745269541217,
+        "feature_prevalence_winners": 0.39097744360902253,
+        "feature_prevalence_others": 0.3516483516483517
+      }
+    }
+  }
+}

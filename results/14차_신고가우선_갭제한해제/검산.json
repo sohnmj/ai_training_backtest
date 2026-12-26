@@ -1,0 +1,247 @@
+{
+  "input_sha256": {
+    "financials.json": "dddac599f59fad3affe54ae3f5b064a0045ef8be1ad87dbe1422477622f31213",
+    "indices.json": "c493d678c29e4600d2a32f16f08f9adf22a51b70449481eb460394182d7df9af",
+    "ohlcv.json": "7ed4b00f4933c02ebcc796e254deb72d017ce25df1baeabc5f838fdc4032cb64",
+    "run_backtest.py": "4d4c332b2b1bfcdf56639de4387fd95f9e116d30fb3179c9dafeba1fad87af8c",
+    "universe.json": "3e757ef65d40988d8fae4299f1dfca66828600caa395fb4c99a4e35aca8ac778",
+    "구간별_성과.csv": "c68cba09691b34e1fe7cddce90e9e43a96c96050ac483a75ef0b437614b32409"
+  },
+  "paired_8d": {
+    "2025": {
+      "current_ahead": 42,
+      "mean_difference_percentage_points": 0.04134361195844405,
+      "median_difference_percentage_points": 0.0,
+      "priority_ahead": 47,
+      "ties": 61
+    },
+    "2026": {
+      "current_ahead": 9,
+      "mean_difference_percentage_points": 0.17190813394113094,
+      "median_difference_percentage_points": 0.0,
+      "priority_ahead": 26,
+      "ties": 134
+    },
+    "전체": {
+      "current_ahead": 51,
+      "mean_difference_percentage_points": 0.11051415808720294,
+      "median_difference_percentage_points": 0.0,
+      "priority_ahead": 73,
+      "ties": 195
+    }
+  },
+  "priority_activity": {
+    "2025": {
+      "candidate_count": 231,
+      "candidate_signal_days": 85,
+      "days_reordered": 80,
+      "windows_with_reordered_day": 131
+    },
+    "2026": {
+      "candidate_count": 92,
+      "candidate_signal_days": 31,
+      "days_reordered": 29,
+      "windows_with_reordered_day": 47
+    }
+  },
+  "summary": {
+    "2025": {
+      "breakout_priority": {
+        "3": {
+          "mean_return": -0.0065974871390696395,
+          "median_mdd": 0.37809886087251665,
+          "median_return": -0.004776555000007843,
+          "new_buys": 1048,
+          "no_buy": 13,
+          "no_buy_pct": 8.666666666666666,
+          "window_count": 150,
+          "worst_mdd": 3.7073094140362195
+        },
+        "5": {
+          "mean_return": 0.08961478362128794,
+          "median_mdd": 0.7851303226837192,
+          "median_return": -0.018505930000006776,
+          "new_buys": 1267,
+          "no_buy": 4,
+          "no_buy_pct": 2.6666666666666665,
+          "window_count": 150,
+          "worst_mdd": 3.6646185965362177
+        },
+        "8": {
+          "mean_return": 0.2845608645603103,
+          "median_mdd": 1.25905796646687,
+          "median_return": 0.2311789416222343,
+          "new_buys": 1545,
+          "no_buy": 0,
+          "no_buy_pct": 0.0,
+          "window_count": 150,
+          "worst_mdd": 4.38083048654383
+        }
+      },
+      "current": {
+        "3": {
+          "mean_return": -0.031144737274445777,
+          "median_mdd": 0.3664399623246717,
+          "median_return": -0.01905452500000071,
+          "new_buys": 1054,
+          "no_buy": 13,
+          "no_buy_pct": 8.666666666666666,
+          "window_count": 150,
+          "worst_mdd": 3.4962865528482157
+        },
+        "5": {
+          "mean_return": 0.0728295794772295,
+          "median_mdd": 0.7443569200000111,
+          "median_return": 0.07690266250000022,
+          "new_buys": 1268,
+          "no_buy": 4,
+          "no_buy_pct": 2.6666666666666665,
+          "window_count": 150,
+          "worst_mdd": 3.4551571528482095
+        },
+        "8": {
+          "mean_return": 0.24321725260186625,
+          "median_mdd": 1.3277894275039392,
+          "median_return": 0.20918838504193626,
+          "new_buys": 1539,
+          "no_buy": 0,
+          "no_buy_pct": 0.0,
+          "window_count": 150,
+          "worst_mdd": 4.38083048654383
+        }
+      }
+    },
+    "2026": {
+      "breakout_priority": {
+        "3": {
+          "mean_return": 0.04918620972704455,
+          "median_mdd": 0.11756845212308464,
+          "median_return": 0.0,
+          "new_buys": 588,
+          "no_buy": 34,
+          "no_buy_pct": 20.118343195266274,
+          "window_count": 169,
+          "worst_mdd": 2.5865681308880784
+        },
+        "5": {
+          "mean_return": 0.15085239098540285,
+          "median_mdd": 0.26234201197647966,
+          "median_return": 0.0469502000000066,
+          "new_buys": 792,
+          "no_buy": 10,
+          "no_buy_pct": 5.9171597633136095,
+          "window_count": 169,
+          "worst_mdd": 3.1395688640564523
+        },
+        "8": {
+          "mean_return": 0.24986955013542572,
+          "median_mdd": 0.5614936397912995,
+          "median_return": 0.06172039999998713,
+          "new_buys": 1021,
+          "no_buy": 0,
+          "no_buy_pct": 0.0,
+          "window_count": 169,
+          "worst_mdd": 4.613419324874101
+        }
+      },
+      "current": {
+        "3": {
+          "mean_return": 0.0015073535502873369,
+          "median_mdd": 0.11756845212308464,
+          "median_return": 0.0,
+          "new_buys": 583,
+          "no_buy": 34,
+          "no_buy_pct": 20.118343195266274,
+          "window_count": 169,
+          "worst_mdd": 2.5865681308880784
+        },
+        "5": {
+          "mean_return": 0.05203206948763407,
+          "median_mdd": 0.26032959288992963,
+          "median_return": 0.03792840000000908,
+          "new_buys": 777,
+          "no_buy": 10,
+          "no_buy_pct": 5.9171597633136095,
+          "window_count": 169,
+          "worst_mdd": 3.02318406861275
+        },
+        "8": {
+          "mean_return": 0.07796141619429477,
+          "median_mdd": 0.5614936397912995,
+          "median_return": 0.017410650000004857,
+          "new_buys": 1013,
+          "no_buy": 0,
+          "no_buy_pct": 0.0,
+          "window_count": 169,
+          "worst_mdd": 4.56659699538492
+        }
+      }
+    },
+    "전체": {
+      "breakout_priority": {
+        "3": {
+          "mean_return": 0.022955631263354495,
+          "median_mdd": 0.17161321919469952,
+          "median_return": 0.0,
+          "new_buys": 1636,
+          "no_buy": 47,
+          "no_buy_pct": 14.733542319749215,
+          "window_count": 319,
+          "worst_mdd": 3.7073094140362195
+        },
+        "5": {
+          "mean_return": 0.12205727780478455,
+          "median_mdd": 0.49696089109751984,
+          "median_return": 0.017410650000004857,
+          "new_buys": 2059,
+          "no_buy": 14,
+          "no_buy_pct": 4.38871473354232,
+          "window_count": 319,
+          "worst_mdd": 3.6646185965362177
+        },
+        "8": {
+          "mean_return": 0.2661820804292586,
+          "median_mdd": 0.8470764370410722,
+          "median_return": 0.08968959999999804,
+          "new_buys": 2566,
+          "no_buy": 0,
+          "no_buy_pct": 0.0,
+          "window_count": 319,
+          "worst_mdd": 4.613419324874101
+        }
+      },
+      "current": {
+        "3": {
+          "mean_return": -0.0138462941729414,
+          "median_mdd": 0.1955799999999952,
+          "median_return": 0.0,
+          "new_buys": 1637,
+          "no_buy": 47,
+          "no_buy_pct": 14.733542319749215,
+          "window_count": 319,
+          "worst_mdd": 3.4962865528482157
+        },
+        "5": {
+          "mean_return": 0.06181146289966954,
+          "median_mdd": 0.4547096645115656,
+          "median_return": 0.039186250000011746,
+          "new_buys": 2045,
+          "no_buy": 14,
+          "no_buy_pct": 4.38871473354232,
+          "window_count": 319,
+          "worst_mdd": 3.4551571528482095
+        },
+        "8": {
+          "mean_return": 0.15566792234205565,
+          "median_mdd": 0.8562279749999901,
+          "median_return": 0.060523899999997965,
+          "new_buys": 2552,
+          "no_buy": 0,
+          "no_buy_pct": 0.0,
+          "window_count": 319,
+          "worst_mdd": 4.56659699538492
+        }
+      }
+    }
+  }
+}

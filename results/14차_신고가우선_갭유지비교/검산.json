@@ -1,0 +1,622 @@
+{
+  "input_sha256": {
+    "financials.json": "dddac599f59fad3affe54ae3f5b064a0045ef8be1ad87dbe1422477622f31213",
+    "indices.json": "c493d678c29e4600d2a32f16f08f9adf22a51b70449481eb460394182d7df9af",
+    "ohlcv.json": "7ed4b00f4933c02ebcc796e254deb72d017ce25df1baeabc5f838fdc4032cb64",
+    "run_backtest.py": "4d4c332b2b1bfcdf56639de4387fd95f9e116d30fb3179c9dafeba1fad87af8c",
+    "universe.json": "3e757ef65d40988d8fae4299f1dfca66828600caa395fb4c99a4e35aca8ac778",
+    "신고가우선_선행_구간별성과.csv": "457d6762c100b3ed7d4bebcddff7aabe458cd87e7b9417eea97767f62ac6e522"
+  },
+  "paired": {
+    "2025": {
+      "3": {
+        "capped_ahead": 24,
+        "mean_difference_pp": -0.01501066135673749,
+        "median_difference_pp": 0.0,
+        "ties": 105,
+        "uncapped_ahead": 21
+      },
+      "5": {
+        "capped_ahead": 27,
+        "mean_difference_pp": -0.01827521895769957,
+        "median_difference_pp": 0.0,
+        "ties": 99,
+        "uncapped_ahead": 24
+      },
+      "8": {
+        "capped_ahead": 32,
+        "mean_difference_pp": -0.016368810535091427,
+        "median_difference_pp": 0.0,
+        "ties": 86,
+        "uncapped_ahead": 32
+      }
+    },
+    "2026": {
+      "3": {
+        "capped_ahead": 27,
+        "mean_difference_pp": 0.014472100955864663,
+        "median_difference_pp": 0.0,
+        "ties": 119,
+        "uncapped_ahead": 23
+      },
+      "5": {
+        "capped_ahead": 33,
+        "mean_difference_pp": 0.008921489769782914,
+        "median_difference_pp": 0.0,
+        "ties": 109,
+        "uncapped_ahead": 27
+      },
+      "8": {
+        "capped_ahead": 41,
+        "mean_difference_pp": -0.03458478828038301,
+        "median_difference_pp": 0.0,
+        "ties": 99,
+        "uncapped_ahead": 29
+      }
+    },
+    "전체": {
+      "3": {
+        "capped_ahead": 51,
+        "mean_difference_pp": 0.0006087330972743087,
+        "median_difference_pp": 0.0,
+        "ties": 224,
+        "uncapped_ahead": 44
+      },
+      "5": {
+        "capped_ahead": 60,
+        "mean_difference_pp": -0.0038669312619486608,
+        "median_difference_pp": 0.0,
+        "ties": 208,
+        "uncapped_ahead": 51
+      },
+      "8": {
+        "capped_ahead": 73,
+        "mean_difference_pp": -0.026019281503600132,
+        "median_difference_pp": 0.0,
+        "ties": 185,
+        "uncapped_ahead": 61
+      }
+    }
+  },
+  "summary": {
+    "2025": {
+      "capped": {
+        "3": {
+          "mean_return": 0.008413174217667851,
+          "median_mdd": 0.3579617650000033,
+          "median_return": 0.0,
+          "new_buys": 1021,
+          "no_buy": 16,
+          "no_buy_pct": 10.666666666666666,
+          "window_count": 150,
+          "worst_mdd": 2.422240194492009
+        },
+        "5": {
+          "mean_return": 0.10789000257898751,
+          "median_mdd": 0.7813213410310493,
+          "median_return": -0.004776555000007843,
+          "new_buys": 1226,
+          "no_buy": 7,
+          "no_buy_pct": 4.666666666666667,
+          "window_count": 150,
+          "worst_mdd": 3.056649607552153
+        },
+        "8": {
+          "mean_return": 0.30092967509540175,
+          "median_mdd": 1.2247851700203483,
+          "median_return": 0.17303595872393274,
+          "new_buys": 1502,
+          "no_buy": 0,
+          "no_buy_pct": 0.0,
+          "window_count": 150,
+          "worst_mdd": 4.344178253607067
+        }
+      },
+      "uncapped": {
+        "3": {
+          "mean_return": -0.0065974871390696395,
+          "median_mdd": 0.37809886087251665,
+          "median_return": -0.004776555000007843,
+          "new_buys": 1048,
+          "no_buy": 13,
+          "no_buy_pct": 8.666666666666666,
+          "window_count": 150,
+          "worst_mdd": 3.7073094140362195
+        },
+        "5": {
+          "mean_return": 0.08961478362128794,
+          "median_mdd": 0.7851303226837192,
+          "median_return": -0.018505930000006776,
+          "new_buys": 1267,
+          "no_buy": 4,
+          "no_buy_pct": 2.6666666666666665,
+          "window_count": 150,
+          "worst_mdd": 3.6646185965362177
+        },
+        "8": {
+          "mean_return": 0.2845608645603103,
+          "median_mdd": 1.25905796646687,
+          "median_return": 0.2311789416222343,
+          "new_buys": 1545,
+          "no_buy": 0,
+          "no_buy_pct": 0.0,
+          "window_count": 150,
+          "worst_mdd": 4.38083048654383
+        }
+      }
+    },
+    "2026": {
+      "capped": {
+        "3": {
+          "mean_return": 0.03471410877117989,
+          "median_mdd": 0.07259474999999904,
+          "median_return": 0.0,
+          "new_buys": 553,
+          "no_buy": 39,
+          "no_buy_pct": 23.076923076923077,
+          "window_count": 169,
+          "worst_mdd": 2.5865681308880784
+        },
+        "5": {
+          "mean_return": 0.1419309012156199,
+          "median_mdd": 0.25676573014143944,
+          "median_return": 0.0369006754409984,
+          "new_buys": 742,
+          "no_buy": 13,
+          "no_buy_pct": 7.6923076923076925,
+          "window_count": 169,
+          "worst_mdd": 2.7770996632654144
+        },
+        "8": {
+          "mean_return": 0.2844543384158087,
+          "median_mdd": 0.5155348284974548,
+          "median_return": 0.015326379999991424,
+          "new_buys": 965,
+          "no_buy": 0,
+          "no_buy_pct": 0.0,
+          "window_count": 169,
+          "worst_mdd": 4.686362023961754
+        }
+      },
+      "uncapped": {
+        "3": {
+          "mean_return": 0.04918620972704455,
+          "median_mdd": 0.11756845212308464,
+          "median_return": 0.0,
+          "new_buys": 588,
+          "no_buy": 34,
+          "no_buy_pct": 20.118343195266274,
+          "window_count": 169,
+          "worst_mdd": 2.5865681308880784
+        },
+        "5": {
+          "mean_return": 0.15085239098540285,
+          "median_mdd": 0.26234201197647966,
+          "median_return": 0.0469502000000066,
+          "new_buys": 792,
+          "no_buy": 10,
+          "no_buy_pct": 5.9171597633136095,
+          "window_count": 169,
+          "worst_mdd": 3.1395688640564523
+        },
+        "8": {
+          "mean_return": 0.24986955013542572,
+          "median_mdd": 0.5614936397912995,
+          "median_return": 0.06172039999998713,
+          "new_buys": 1021,
+          "no_buy": 0,
+          "no_buy_pct": 0.0,
+          "window_count": 169,
+          "worst_mdd": 4.613419324874101
+        }
+      }
+    },
+    "전체": {
+      "capped": {
+        "3": {
+          "mean_return": 0.022346898166080185,
+          "median_mdd": 0.16614029999999502,
+          "median_return": 0.0,
+          "new_buys": 1574,
+          "no_buy": 55,
+          "no_buy_pct": 17.24137931034483,
+          "window_count": 319,
+          "worst_mdd": 2.5865681308880784
+        },
+        "5": {
+          "mean_return": 0.1259242090667332,
+          "median_mdd": 0.4164994204602701,
+          "median_return": 0.0,
+          "new_buys": 1968,
+          "no_buy": 20,
+          "no_buy_pct": 6.269592476489028,
+          "window_count": 319,
+          "worst_mdd": 3.056649607552153
+        },
+        "8": {
+          "mean_return": 0.2922013619328587,
+          "median_mdd": 0.7397965072199031,
+          "median_return": 0.05810384999997975,
+          "new_buys": 2467,
+          "no_buy": 0,
+          "no_buy_pct": 0.0,
+          "window_count": 319,
+          "worst_mdd": 4.686362023961754
+        }
+      },
+      "uncapped": {
+        "3": {
+          "mean_return": 0.022955631263354495,
+          "median_mdd": 0.17161321919469952,
+          "median_return": 0.0,
+          "new_buys": 1636,
+          "no_buy": 47,
+          "no_buy_pct": 14.733542319749215,
+          "window_count": 319,
+          "worst_mdd": 3.7073094140362195
+        },
+        "5": {
+          "mean_return": 0.12205727780478455,
+          "median_mdd": 0.49696089109751984,
+          "median_return": 0.017410650000004857,
+          "new_buys": 2059,
+          "no_buy": 14,
+          "no_buy_pct": 4.38871473354232,
+          "window_count": 319,
+          "worst_mdd": 3.6646185965362177
+        },
+        "8": {
+          "mean_return": 0.2661820804292586,
+          "median_mdd": 0.8470764370410722,
+          "median_return": 0.08968959999999804,
+          "new_buys": 2566,
+          "no_buy": 0,
+          "no_buy_pct": 0.0,
+          "window_count": 319,
+          "worst_mdd": 4.613419324874101
+        }
+      }
+    }
+  },
+  "trade_stats": {
+    "2025": {
+      "3": {
+        "+3% 이하 간접 추가": {
+          "count": 31,
+          "delta_pnl": -1214144.7017471585,
+          "median_trade_return": -0.29955067398901114,
+          "paid": 57129268.554500006,
+          "pnl": -1214144.7017471585,
+          "unique_buy_code_dates": 27,
+          "weighted_return": -2.125258615185826,
+          "wins": 14
+        },
+        "+3% 초과 직접 추가": {
+          "count": 80,
+          "delta_pnl": -2122860.93650421,
+          "median_trade_return": -1.629835978997165,
+          "paid": 336608256.15000004,
+          "pnl": -2122860.93650421,
+          "unique_buy_code_dates": 60,
+          "weighted_return": -0.6306621711495444,
+          "wins": 33
+        },
+        "공통 체결": {
+          "count": 937,
+          "delta_pnl": 1178500.2629242283,
+          "unique_buy_code_dates": 722
+        },
+        "제한 유지안만 체결": {
+          "count": 84,
+          "delta_pnl": -93093.82818364422,
+          "median_trade_return": -0.16669617112194507,
+          "paid": 163342566.88,
+          "pnl": 93093.82818364422,
+          "unique_buy_code_dates": 76,
+          "weighted_return": 0.056992999413334695,
+          "wins": 36
+        }
+      },
+      "5": {
+        "+3% 이하 간접 추가": {
+          "count": 64,
+          "delta_pnl": -156392.36059221302,
+          "median_trade_return": 0.5967440784246166,
+          "paid": 98170516.22150001,
+          "pnl": -156392.36059221302,
+          "unique_buy_code_dates": 54,
+          "weighted_return": -0.15930685363755073,
+          "wins": 33
+        },
+        "+3% 초과 직접 추가": {
+          "count": 95,
+          "delta_pnl": 3000411.065378643,
+          "median_trade_return": -0.916890917493724,
+          "paid": 391134723.35,
+          "pnl": 3000411.065378643,
+          "unique_buy_code_dates": 60,
+          "weighted_return": 0.7671042447166672,
+          "wins": 46
+        },
+        "공통 체결": {
+          "count": 1108,
+          "delta_pnl": -132849.83351114247,
+          "unique_buy_code_dates": 727
+        },
+        "제한 유지안만 체결": {
+          "count": 118,
+          "delta_pnl": -5452451.714930268,
+          "median_trade_return": 1.1135918794290995,
+          "paid": 203448609.84100002,
+          "pnl": 5452451.714930268,
+          "unique_buy_code_dates": 99,
+          "weighted_return": 2.680014240053786,
+          "wins": 64
+        }
+      },
+      "8": {
+        "+3% 이하 간접 추가": {
+          "count": 98,
+          "delta_pnl": 3464789.4776499383,
+          "median_trade_return": 1.508363663402384,
+          "paid": 182001666.60950002,
+          "pnl": 3464789.4776499383,
+          "unique_buy_code_dates": 75,
+          "weighted_return": 1.9037130495535173,
+          "wins": 56
+        },
+        "+3% 초과 직접 추가": {
+          "count": 117,
+          "delta_pnl": 6433119.592022718,
+          "median_trade_return": -0.06929559471416431,
+          "paid": 461818370.02000004,
+          "pnl": 6433119.592022718,
+          "unique_buy_code_dates": 62,
+          "weighted_return": 1.3929977691758164,
+          "wins": 58
+        },
+        "공통 체결": {
+          "count": 1330,
+          "delta_pnl": -3176841.4779362907,
+          "unique_buy_code_dates": 733
+        },
+        "제한 유지안만 체결": {
+          "count": 172,
+          "delta_pnl": -9176389.172000187,
+          "median_trade_return": -0.1876534244648775,
+          "paid": 283813106.036,
+          "pnl": 9176389.172000187,
+          "unique_buy_code_dates": 129,
+          "weighted_return": 3.2332506768860125,
+          "wins": 84
+        }
+      }
+    },
+    "2026": {
+      "3": {
+        "+3% 이하 간접 추가": {
+          "count": 13,
+          "delta_pnl": -27291.559999999943,
+          "median_trade_return": -2.6833870151172676,
+          "paid": 4224176.775,
+          "pnl": -27291.559999999943,
+          "unique_buy_code_dates": 13,
+          "weighted_return": -0.6460799690372793,
+          "wins": 5
+        },
+        "+3% 초과 직접 추가": {
+          "count": 86,
+          "delta_pnl": -2508427.2978608487,
+          "median_trade_return": -1.8726864107676118,
+          "paid": 235882874.37,
+          "pnl": -2508427.2978608487,
+          "unique_buy_code_dates": 53,
+          "weighted_return": -1.0634206932404053,
+          "wins": 35
+        },
+        "공통 체결": {
+          "count": 489,
+          "delta_pnl": 1310571.2025123548,
+          "unique_buy_code_dates": 297
+        },
+        "제한 유지안만 체결": {
+          "count": 64,
+          "delta_pnl": 3670932.716889721,
+          "median_trade_return": -2.3803808270200824,
+          "paid": 87464930.895,
+          "pnl": -3670932.716889721,
+          "unique_buy_code_dates": 56,
+          "weighted_return": -4.197033804664645,
+          "wins": 23
+        }
+      },
+      "5": {
+        "+3% 이하 간접 추가": {
+          "count": 25,
+          "delta_pnl": -577831.555586527,
+          "median_trade_return": -4.205232648644823,
+          "paid": 16034265.375,
+          "pnl": -577831.555586527,
+          "unique_buy_code_dates": 24,
+          "weighted_return": -3.603729525940486,
+          "wins": 6
+        },
+        "+3% 초과 직접 추가": {
+          "count": 111,
+          "delta_pnl": -6053325.946205029,
+          "median_trade_return": -2.9395937246777923,
+          "paid": 287782387.04,
+          "pnl": -6053325.946205029,
+          "unique_buy_code_dates": 54,
+          "weighted_return": -2.1034386462864574,
+          "wins": 40
+        },
+        "공통 체결": {
+          "count": 656,
+          "delta_pnl": 2899254.983276967,
+          "unique_buy_code_dates": 300
+        },
+        "제한 유지안만 체결": {
+          "count": 86,
+          "delta_pnl": 5239634.289607816,
+          "median_trade_return": -3.8688546368129053,
+          "paid": 112478331.8005,
+          "pnl": -5239634.289607816,
+          "unique_buy_code_dates": 70,
+          "weighted_return": -4.658349929034531,
+          "wins": 30
+        }
+      },
+      "8": {
+        "+3% 이하 간접 추가": {
+          "count": 37,
+          "delta_pnl": -1558690.9912868456,
+          "median_trade_return": -4.4750395773860525,
+          "paid": 27698004.78,
+          "pnl": -1558690.9912868456,
+          "unique_buy_code_dates": 31,
+          "weighted_return": -5.627448632734496,
+          "wins": 11
+        },
+        "+3% 초과 직접 추가": {
+          "count": 137,
+          "delta_pnl": -13895118.083383366,
+          "median_trade_return": -7.859255073433805,
+          "paid": 335779625.065,
+          "pnl": -13895118.083383366,
+          "unique_buy_code_dates": 55,
+          "weighted_return": -4.138165941633165,
+          "wins": 37
+        },
+        "공통 체결": {
+          "count": 847,
+          "delta_pnl": 1545845.9255907699,
+          "unique_buy_code_dates": 300
+        },
+        "제한 유지안만 체결": {
+          "count": 118,
+          "delta_pnl": 8063133.929694788,
+          "median_trade_return": -5.90670993027979,
+          "paid": 135130108.5755,
+          "pnl": -8063133.929694788,
+          "unique_buy_code_dates": 83,
+          "weighted_return": -5.9669410575436235,
+          "wins": 34
+        }
+      }
+    },
+    "전체": {
+      "3": {
+        "+3% 이하 간접 추가": {
+          "count": 44,
+          "delta_pnl": -1241436.2617471584,
+          "median_trade_return": -0.6404797590961295,
+          "paid": 61353445.329500005,
+          "pnl": -1241436.2617471584,
+          "unique_buy_code_dates": 40,
+          "weighted_return": -2.023417356727072,
+          "wins": 19
+        },
+        "+3% 초과 직접 추가": {
+          "count": 166,
+          "delta_pnl": -4631288.234365058,
+          "median_trade_return": -1.636789021522143,
+          "paid": 572491130.52,
+          "pnl": -4631288.234365058,
+          "unique_buy_code_dates": 113,
+          "weighted_return": -0.8089711765767285,
+          "wins": 68
+        },
+        "공통 체결": {
+          "count": 1426,
+          "delta_pnl": 2489071.465436583,
+          "unique_buy_code_dates": 1019
+        },
+        "제한 유지안만 체결": {
+          "count": 148,
+          "delta_pnl": 3577838.8887060764,
+          "median_trade_return": -1.1786313856597268,
+          "paid": 250807497.775,
+          "pnl": -3577838.8887060764,
+          "unique_buy_code_dates": 132,
+          "weighted_return": -1.4265278831160637,
+          "wins": 59
+        }
+      },
+      "5": {
+        "+3% 이하 간접 추가": {
+          "count": 89,
+          "delta_pnl": -734223.91617874,
+          "median_trade_return": -0.5186725406395816,
+          "paid": 114204781.59650001,
+          "pnl": -734223.91617874,
+          "unique_buy_code_dates": 78,
+          "weighted_return": -0.6429012042357791,
+          "wins": 39
+        },
+        "+3% 초과 직접 추가": {
+          "count": 206,
+          "delta_pnl": -3052914.8808263857,
+          "median_trade_return": -1.601314746721922,
+          "paid": 678917110.39,
+          "pnl": -3052914.8808263857,
+          "unique_buy_code_dates": 114,
+          "weighted_return": -0.4496741699546586,
+          "wins": 86
+        },
+        "공통 체결": {
+          "count": 1764,
+          "delta_pnl": 2766405.1497658244,
+          "unique_buy_code_dates": 1027
+        },
+        "제한 유지안만 체결": {
+          "count": 204,
+          "delta_pnl": -212817.42532245125,
+          "median_trade_return": -0.5569925319940154,
+          "paid": 315926941.6415,
+          "pnl": 212817.42532245125,
+          "unique_buy_code_dates": 169,
+          "weighted_return": 0.06736286060843368,
+          "wins": 94
+        }
+      },
+      "8": {
+        "+3% 이하 간접 추가": {
+          "count": 135,
+          "delta_pnl": 1906098.4863630927,
+          "median_trade_return": -0.10405959687917962,
+          "paid": 209699671.38950002,
+          "pnl": 1906098.4863630927,
+          "unique_buy_code_dates": 106,
+          "weighted_return": 0.90896589094919,
+          "wins": 67
+        },
+        "+3% 초과 직접 추가": {
+          "count": 254,
+          "delta_pnl": -7461998.4913606495,
+          "median_trade_return": -3.4018973963101873,
+          "paid": 797597995.085,
+          "pnl": -7461998.4913606495,
+          "unique_buy_code_dates": 117,
+          "weighted_return": -0.9355588325626902,
+          "wins": 95
+        },
+        "공통 체결": {
+          "count": 2177,
+          "delta_pnl": -1630995.5523455208,
+          "unique_buy_code_dates": 1033
+        },
+        "제한 유지안만 체결": {
+          "count": 290,
+          "delta_pnl": -1113255.242305399,
+          "median_trade_return": -2.073370061799099,
+          "paid": 418943214.6115,
+          "pnl": 1113255.242305399,
+          "unique_buy_code_dates": 212,
+          "weighted_return": 0.2657293884895015,
+          "wins": 118
+        }
+      }
+    }
+  }
+}

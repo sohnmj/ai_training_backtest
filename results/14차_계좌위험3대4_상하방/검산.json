@@ -1,0 +1,269 @@
+{
+  "down_index_days": {
+    "상승": {
+      "3": {
+        "cumulative_observations": 157,
+        "defense_rate": 91.30924263312218,
+        "index_mean": -1.5897562727819985,
+        "strategy_mean": -0.1381618603922039
+      },
+      "4": {
+        "cumulative_observations": 157,
+        "defense_rate": 88.14137239722807,
+        "index_mean": -1.5897562727819985,
+        "strategy_mean": -0.1885232761809243
+      }
+    },
+    "하락": {
+      "3": {
+        "cumulative_observations": 269,
+        "defense_rate": 96.07662438256281,
+        "index_mean": -3.9687484436514304,
+        "strategy_mean": -0.15570890875563784
+      },
+      "4": {
+        "cumulative_observations": 269,
+        "defense_rate": 95.68101798893295,
+        "index_mean": -3.9687484436514304,
+        "strategy_mean": -0.17140953134580864
+      }
+    }
+  },
+  "input_sha256": {
+    "319개_시작일.csv": "4d7975fcf53731afde66c14628400fc9e78bff4f8257cf546b6b41daf02179dd",
+    "financials.json": "dddac599f59fad3affe54ae3f5b064a0045ef8be1ad87dbe1422477622f31213",
+    "indices.json": "c493d678c29e4600d2a32f16f08f9adf22a51b70449481eb460394182d7df9af",
+    "ohlcv.json": "7ed4b00f4933c02ebcc796e254deb72d017ce25df1baeabc5f838fdc4032cb64",
+    "run_backtest.py": "4d4c332b2b1bfcdf56639de4387fd95f9e116d30fb3179c9dafeba1fad87af8c",
+    "universe.json": "3e757ef65d40988d8fae4299f1dfca66828600caa395fb4c99a4e35aca8ac778",
+    "짧은손절_85개_선행검산.csv": "9e68692b2246d0bb0b57294a0ad80f758193a3a3b25cf60ac23e3b4d7289b6a7"
+  },
+  "paired": {
+    "상승": {
+      "2025": {
+        "3pct_ahead": 14,
+        "4pct_ahead": 22,
+        "mean_delta_pp": 0.27290519437897404,
+        "median_delta_pp": 0.08577998171357404,
+        "ties": 1
+      },
+      "2026": {
+        "3pct_ahead": 14,
+        "4pct_ahead": 20,
+        "mean_delta_pp": 0.10974209387518419,
+        "median_delta_pp": 0.0,
+        "ties": 14
+      },
+      "전체": {
+        "3pct_ahead": 28,
+        "4pct_ahead": 42,
+        "mean_delta_pp": 0.18076603174153977,
+        "median_delta_pp": 0.0,
+        "ties": 15
+      }
+    },
+    "하락": {
+      "2025": {
+        "3pct_ahead": 3,
+        "4pct_ahead": 0,
+        "mean_delta_pp": -0.8329326594075298,
+        "median_delta_pp": -0.8618298269750473,
+        "ties": 0
+      },
+      "2026": {
+        "3pct_ahead": 3,
+        "4pct_ahead": 6,
+        "mean_delta_pp": 0.11565710189439442,
+        "median_delta_pp": 0.0,
+        "ties": 44
+      },
+      "전체": {
+        "3pct_ahead": 6,
+        "4pct_ahead": 6,
+        "mean_delta_pp": 0.06483979325321991,
+        "median_delta_pp": 0.0,
+        "ties": 44
+      }
+    }
+  },
+  "windows": {
+    "상승": {
+      "2025": {
+        "3": {
+          "buys": 395,
+          "index_mean": 7.638507351919266,
+          "loss_windows": 3,
+          "mean_return": 2.5352667552115973,
+          "median_mdd": 0.6568804111098725,
+          "median_return": 2.678967328589321,
+          "positive_5": 2,
+          "risk_blocks": 335,
+          "stock": 35.194689473025726,
+          "windows": 37,
+          "worst_mdd": 2.294128813680407
+        },
+        "4": {
+          "buys": 398,
+          "index_mean": 7.638507351919266,
+          "loss_windows": 2,
+          "mean_return": 2.8081719495905713,
+          "median_mdd": 0.9451274443508573,
+          "median_return": 2.619307848838126,
+          "positive_5": 5,
+          "risk_blocks": 79,
+          "stock": 44.36199152569638,
+          "windows": 37,
+          "worst_mdd": 2.99221157992986
+        }
+      },
+      "2026": {
+        "3": {
+          "buys": 408,
+          "index_mean": 11.76571065488078,
+          "loss_windows": 11,
+          "mean_return": 1.1108152689457471,
+          "median_mdd": 0.4372817034464571,
+          "median_return": 1.0596741511239571,
+          "positive_5": 0,
+          "risk_blocks": 592,
+          "stock": 16.087733770487382,
+          "windows": 48,
+          "worst_mdd": 1.8175983021248787
+        },
+        "4": {
+          "buys": 425,
+          "index_mean": 11.76571065488078,
+          "loss_windows": 11,
+          "mean_return": 1.2205573628209312,
+          "median_mdd": 0.518548615186748,
+          "median_return": 0.8308704840019998,
+          "positive_5": 0,
+          "risk_blocks": 168,
+          "stock": 19.659994399002173,
+          "windows": 48,
+          "worst_mdd": 2.314203116547864
+        }
+      },
+      "전체": {
+        "3": {
+          "buys": 803,
+          "index_mean": 9.96916333476812,
+          "loss_windows": 14,
+          "mean_return": 1.7308706217908818,
+          "median_mdd": 0.5137406593138327,
+          "median_return": 1.7816186249999921,
+          "positive_5": 2,
+          "risk_blocks": 927,
+          "stock": 24.40487919394525,
+          "windows": 85,
+          "worst_mdd": 2.294128813680407
+        },
+        "4": {
+          "buys": 823,
+          "index_mean": 9.96916333476812,
+          "loss_windows": 13,
+          "mean_return": 1.9116366535324216,
+          "median_mdd": 0.7181993474544401,
+          "median_return": 1.9862609500000072,
+          "positive_5": 5,
+          "risk_blocks": 247,
+          "stock": 30.41262844238671,
+          "windows": 85,
+          "worst_mdd": 2.99221157992986
+        }
+      }
+    },
+    "하락": {
+      "2025": {
+        "3": {
+          "buys": 28,
+          "defense_rate": 50.70803819969898,
+          "index_mean": -6.99937462804926,
+          "loss_windows": 3,
+          "mean_return": -3.4501290679180023,
+          "median_mdd": 3.5651172421190647,
+          "median_return": -3.337770547023877,
+          "positive_5": 0,
+          "risk_blocks": 14,
+          "stock": 19.42480415736245,
+          "windows": 3,
+          "worst_mdd": 4.0537115292559545
+        },
+        "4": {
+          "buys": 31,
+          "defense_rate": 38.80793706681149,
+          "index_mean": -6.99937462804926,
+          "loss_windows": 3,
+          "mean_return": -4.283061727325532,
+          "median_mdd": 4.466524777899938,
+          "median_return": -4.1996003739989245,
+          "positive_5": 0,
+          "risk_blocks": 9,
+          "stock": 25.691660777524795,
+          "windows": 3,
+          "worst_mdd": 5.153650128696185
+        }
+      },
+      "2026": {
+        "3": {
+          "buys": 220,
+          "defense_rate": 98.38832198260793,
+          "index_mean": -10.788144058899455,
+          "loss_windows": 35,
+          "mean_return": -0.17387014628187014,
+          "median_mdd": 0.5358145449246843,
+          "median_return": -0.09737106046904254,
+          "positive_5": 0,
+          "risk_blocks": 83,
+          "stock": 7.296501856044736,
+          "windows": 53,
+          "worst_mdd": 4.976511468474287
+        },
+        "4": {
+          "buys": 234,
+          "defense_rate": 99.46039796957056,
+          "index_mean": -10.788144058899455,
+          "loss_windows": 32,
+          "mean_return": -0.05821304438747572,
+          "median_mdd": 0.5358145449246843,
+          "median_return": -0.07927879999999332,
+          "positive_5": 0,
+          "risk_blocks": 17,
+          "stock": 8.209795017359465,
+          "windows": 53,
+          "worst_mdd": 5.727568875864087
+        }
+      },
+      "전체": {
+        "3": {
+          "buys": 248,
+          "defense_rate": 96.69930784095533,
+          "index_mean": -10.585174267961051,
+          "loss_windows": 38,
+          "mean_return": -0.3493840170838058,
+          "median_mdd": 0.5433057652354245,
+          "median_return": -0.12062150000000105,
+          "positive_5": 0,
+          "risk_blocks": 97,
+          "stock": 7.94623233647247,
+          "windows": 56,
+          "worst_mdd": 4.976511468474287
+        },
+        "4": {
+          "buys": 265,
+          "defense_rate": 97.3118607532817,
+          "index_mean": -10.585174267961051,
+          "loss_windows": 35,
+          "mean_return": -0.28454422383058586,
+          "median_mdd": 0.5433057652354245,
+          "median_return": -0.09663207970571075,
+          "positive_5": 0,
+          "risk_blocks": 26,
+          "stock": 9.146323540225465,
+          "windows": 56,
+          "worst_mdd": 5.727568875864087
+        }
+      }
+    }
+  }
+}

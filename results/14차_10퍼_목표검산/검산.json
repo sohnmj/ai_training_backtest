@@ -1,0 +1,360 @@
+{
+  "input_sha256": {
+    "financials.json": "dddac599f59fad3affe54ae3f5b064a0045ef8be1ad87dbe1422477622f31213",
+    "indices.json": "c493d678c29e4600d2a32f16f08f9adf22a51b70449481eb460394182d7df9af",
+    "ohlcv.json": "7ed4b00f4933c02ebcc796e254deb72d017ce25df1baeabc5f838fdc4032cb64",
+    "run_backtest.py": "4d4c332b2b1bfcdf56639de4387fd95f9e116d30fb3179c9dafeba1fad87af8c",
+    "universe.json": "3e757ef65d40988d8fae4299f1dfca66828600caa395fb4c99a4e35aca8ac778",
+    "이전_갭유지_구간별성과.csv": "bcb490d0b5be33aca6672ef7a4c0768317e0777eaa87b1e1c9bc7521bd244399"
+  },
+  "kospi": {
+    "2025": {
+      "at_least_10_count": 3,
+      "baseline_avg_stock": 35.416832160085946,
+      "baseline_pct": 2.417692919000025,
+      "best_pct": 10.662556396888112,
+      "best_start": "20251015"
+    },
+    "2026": {
+      "at_least_10_count": 26,
+      "baseline_avg_stock": 22.306415827648564,
+      "baseline_pct": 0.21495366895709633,
+      "best_pct": 22.0911505836495,
+      "best_start": "20260521"
+    },
+    "전체": {
+      "at_least_10_count": 29,
+      "baseline_avg_stock": 22.306415827648564,
+      "baseline_pct": 0.21495366895709633,
+      "best_pct": 22.0911505836495,
+      "best_start": "20260521"
+    }
+  },
+  "paired": {
+    "2025": {
+      "돌파 주도주만": {
+        "ahead": 65,
+        "behind": 71,
+        "mean_delta_pp": 0.0407703569904924,
+        "ties": 14
+      },
+      "주도주 종목 15%": {
+        "ahead": 14,
+        "behind": 6,
+        "mean_delta_pp": 0.008555525577288744,
+        "ties": 130
+      },
+      "주도주 종목 상한 해제": {
+        "ahead": 14,
+        "behind": 6,
+        "mean_delta_pp": 0.008555525577288744,
+        "ties": 130
+      }
+    },
+    "2026": {
+      "돌파 주도주만": {
+        "ahead": 27,
+        "behind": 27,
+        "mean_delta_pp": 0.06921753925056896,
+        "ties": 115
+      },
+      "주도주 종목 15%": {
+        "ahead": 0,
+        "behind": 0,
+        "mean_delta_pp": 0.0,
+        "ties": 169
+      },
+      "주도주 종목 상한 해제": {
+        "ahead": 0,
+        "behind": 0,
+        "mean_delta_pp": 0.0,
+        "ties": 169
+      }
+    },
+    "전체": {
+      "돌파 주도주만": {
+        "ahead": 92,
+        "behind": 98,
+        "mean_delta_pp": 0.05584112125993735,
+        "ties": 129
+      },
+      "주도주 종목 15%": {
+        "ahead": 14,
+        "behind": 6,
+        "mean_delta_pp": 0.004022974409383422,
+        "ties": 299
+      },
+      "주도주 종목 상한 해제": {
+        "ahead": 14,
+        "behind": 6,
+        "mean_delta_pp": 0.004022974409383422,
+        "ties": 299
+      }
+    }
+  },
+  "prior_tail": {
+    "14차_8거래일_검산/current": {
+      "at_least_10_count": 0,
+      "at_least_5_count": 0,
+      "best_pct": 4.922287368112466,
+      "best_start": "20250924",
+      "count": 319
+    },
+    "14차_8거래일_검산/down_gap": {
+      "at_least_10_count": 0,
+      "at_least_5_count": 0,
+      "best_pct": 4.922287368112466,
+      "best_start": "20250924",
+      "count": 319
+    },
+    "14차_8거래일_검산/rebound": {
+      "at_least_10_count": 0,
+      "at_least_5_count": 0,
+      "best_pct": 4.922287368112466,
+      "best_start": "20250924",
+      "count": 319
+    },
+    "14차_8거래일_검산/relative_strength": {
+      "at_least_10_count": 0,
+      "at_least_5_count": 7,
+      "best_pct": 9.22083322122338,
+      "best_start": "20260429",
+      "count": 319
+    },
+    "14차_8거래일_검산/trade_risk": {
+      "at_least_10_count": 0,
+      "at_least_5_count": 0,
+      "best_pct": 4.943091861999993,
+      "best_start": "20250924",
+      "count": 319
+    },
+    "14차_신고가우선_갭유지비교/capped": {
+      "at_least_10_count": 0,
+      "at_least_5_count": 1,
+      "best_pct": 6.5847352056438435,
+      "best_start": "20260507",
+      "count": 319
+    },
+    "14차_신고가우선_갭유지비교/uncapped": {
+      "at_least_10_count": 0,
+      "at_least_5_count": 1,
+      "best_pct": 7.389411908531018,
+      "best_start": "20260507",
+      "count": 319
+    },
+    "14차_신고가우선_갭제한해제/breakout_priority": {
+      "at_least_10_count": 0,
+      "at_least_5_count": 1,
+      "best_pct": 7.389411908531018,
+      "best_start": "20260507",
+      "count": 319
+    },
+    "14차_신고가우선_갭제한해제/current": {
+      "at_least_10_count": 0,
+      "at_least_5_count": 0,
+      "best_pct": 4.922287368112466,
+      "best_start": "20250924",
+      "count": 319
+    }
+  },
+  "summary": {
+    "2025": {
+      "돌파 주도주만": {
+        "at_least_10_count": 0,
+        "at_least_5_count": 3,
+        "avg_stock": 22.279921299808922,
+        "best_pct": 7.428275730000045,
+        "best_start": "20250910",
+        "best_window_avg_weight": 44.19125689600042,
+        "count": 150,
+        "leader_name_limited": 16,
+        "mean_return": 0.3417000320858941,
+        "median_mdd": 1.0340637691222176,
+        "median_return": -0.049934221787850674,
+        "no_buy": 0,
+        "total_buys": 1113,
+        "worst_mdd": 3.0267859662665986
+      },
+      "주도주 종목 15%": {
+        "at_least_10_count": 0,
+        "at_least_5_count": 0,
+        "avg_stock": 29.256342775619064,
+        "best_pct": 4.443535984249936,
+        "best_start": "20250911",
+        "best_window_avg_weight": 43.15912057079401,
+        "count": 150,
+        "leader_name_limited": 0,
+        "mean_return": 0.3094852006726905,
+        "median_mdd": 1.2247851700203483,
+        "median_return": 0.16455677111057998,
+        "no_buy": 0,
+        "total_buys": 1500,
+        "worst_mdd": 4.344178253607067
+      },
+      "주도주 종목 상한 해제": {
+        "at_least_10_count": 0,
+        "at_least_5_count": 0,
+        "avg_stock": 29.256342775619064,
+        "best_pct": 4.443535984249936,
+        "best_start": "20250911",
+        "best_window_avg_weight": 43.15912057079401,
+        "count": 150,
+        "leader_name_limited": 0,
+        "mean_return": 0.3094852006726905,
+        "median_mdd": 1.2247851700203483,
+        "median_return": 0.16455677111057998,
+        "no_buy": 0,
+        "total_buys": 1500,
+        "worst_mdd": 4.344178253607067
+      },
+      "현행 돌파 우선": {
+        "at_least_10_count": 0,
+        "at_least_5_count": 0,
+        "avg_stock": 29.184969828966686,
+        "best_pct": 4.3212424969999885,
+        "best_start": "20250929",
+        "best_window_avg_weight": 42.19512212649163,
+        "count": 150,
+        "leader_name_limited": 20,
+        "mean_return": 0.30092967509540175,
+        "median_mdd": 1.2247851700203483,
+        "median_return": 0.17303595872393274,
+        "no_buy": 0,
+        "total_buys": 1502,
+        "worst_mdd": 4.344178253607067
+      }
+    },
+    "2026": {
+      "돌파 주도주만": {
+        "at_least_10_count": 0,
+        "at_least_5_count": 1,
+        "avg_stock": 9.039428792259963,
+        "best_pct": 7.024070384357817,
+        "best_start": "20260507",
+        "best_window_avg_weight": 28.365663907528756,
+        "count": 169,
+        "leader_name_limited": 0,
+        "mean_return": 0.3536718776663777,
+        "median_mdd": 0.5072034063932529,
+        "median_return": 0.014959950000004163,
+        "no_buy": 0,
+        "total_buys": 804,
+        "worst_mdd": 3.795012848026058
+      },
+      "주도주 종목 15%": {
+        "at_least_10_count": 0,
+        "at_least_5_count": 1,
+        "avg_stock": 10.04042337552271,
+        "best_pct": 6.5847352056438435,
+        "best_start": "20260507",
+        "best_window_avg_weight": 28.165841521008872,
+        "count": 169,
+        "leader_name_limited": 0,
+        "mean_return": 0.2844543384158087,
+        "median_mdd": 0.5155348284974548,
+        "median_return": 0.015326379999991424,
+        "no_buy": 0,
+        "total_buys": 965,
+        "worst_mdd": 4.686362023961754
+      },
+      "주도주 종목 상한 해제": {
+        "at_least_10_count": 0,
+        "at_least_5_count": 1,
+        "avg_stock": 10.04042337552271,
+        "best_pct": 6.5847352056438435,
+        "best_start": "20260507",
+        "best_window_avg_weight": 28.165841521008872,
+        "count": 169,
+        "leader_name_limited": 0,
+        "mean_return": 0.2844543384158087,
+        "median_mdd": 0.5155348284974548,
+        "median_return": 0.015326379999991424,
+        "no_buy": 0,
+        "total_buys": 965,
+        "worst_mdd": 4.686362023961754
+      },
+      "현행 돌파 우선": {
+        "at_least_10_count": 0,
+        "at_least_5_count": 1,
+        "avg_stock": 10.04042337552271,
+        "best_pct": 6.5847352056438435,
+        "best_start": "20260507",
+        "best_window_avg_weight": 28.165841521008872,
+        "count": 169,
+        "leader_name_limited": 0,
+        "mean_return": 0.2844543384158087,
+        "median_mdd": 0.5155348284974548,
+        "median_return": 0.015326379999991424,
+        "no_buy": 0,
+        "total_buys": 965,
+        "worst_mdd": 4.686362023961754
+      }
+    },
+    "전체": {
+      "돌파 주도주만": {
+        "at_least_10_count": 0,
+        "at_least_5_count": 4,
+        "avg_stock": 15.265365708035336,
+        "best_pct": 7.428275730000045,
+        "best_start": "20250910",
+        "best_window_avg_weight": 44.19125689600042,
+        "count": 319,
+        "leader_name_limited": 16,
+        "mean_return": 0.34804248319279607,
+        "median_mdd": 0.6599774500000044,
+        "median_return": -0.002752000000016963,
+        "no_buy": 0,
+        "total_buys": 1917,
+        "worst_mdd": 3.795012848026058
+      },
+      "주도주 종목 15%": {
+        "at_least_10_count": 0,
+        "at_least_5_count": 1,
+        "avg_stock": 19.076122152997485,
+        "best_pct": 6.5847352056438435,
+        "best_start": "20260507",
+        "best_window_avg_weight": 28.165841521008872,
+        "count": 319,
+        "leader_name_limited": 0,
+        "mean_return": 0.29622433634224216,
+        "median_mdd": 0.7397965072199031,
+        "median_return": 0.05810384999997975,
+        "no_buy": 0,
+        "total_buys": 2465,
+        "worst_mdd": 4.686362023961754
+      },
+      "주도주 종목 상한 해제": {
+        "at_least_10_count": 0,
+        "at_least_5_count": 1,
+        "avg_stock": 19.076122152997485,
+        "best_pct": 6.5847352056438435,
+        "best_start": "20260507",
+        "best_window_avg_weight": 28.165841521008872,
+        "count": 319,
+        "leader_name_limited": 0,
+        "mean_return": 0.29622433634224216,
+        "median_mdd": 0.7397965072199031,
+        "median_return": 0.05810384999997975,
+        "no_buy": 0,
+        "total_buys": 2465,
+        "worst_mdd": 4.686362023961754
+      },
+      "현행 돌파 우선": {
+        "at_least_10_count": 0,
+        "at_least_5_count": 1,
+        "avg_stock": 19.04256120629574,
+        "best_pct": 6.5847352056438435,
+        "best_start": "20260507",
+        "best_window_avg_weight": 28.165841521008872,
+        "count": 319,
+        "leader_name_limited": 20,
+        "mean_return": 0.2922013619328587,
+        "median_mdd": 0.7397965072199031,
+        "median_return": 0.05810384999997975,
+        "no_buy": 0,
+        "total_buys": 2467,
+        "worst_mdd": 4.686362023961754
+      }
+    }
+  }
+}

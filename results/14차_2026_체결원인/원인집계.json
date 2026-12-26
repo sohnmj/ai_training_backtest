@@ -1,0 +1,1296 @@
+{
+  "by_stock": {
+    "000500 가온전선": {
+      "count": 33,
+      "current_paid": 0,
+      "current_pnl": 0,
+      "current_wins": 0,
+      "pnl_delta": 13825650.985741781,
+      "rs_paid": 81432408.6645,
+      "rs_pnl": 13825650.985741781,
+      "rs_wins": 10
+    },
+    "000660 SK하이닉스": {
+      "count": 39,
+      "current_paid": 134827939.0,
+      "current_pnl": 6985619.261109677,
+      "current_wins": 22,
+      "pnl_delta": -5195052.761109677,
+      "rs_paid": 15247837.5,
+      "rs_pnl": 1790566.5,
+      "rs_wins": 5
+    },
+    "000990 DB하이텍": {
+      "count": 4,
+      "current_paid": 9291917.0,
+      "current_pnl": -1453700.7849065675,
+      "current_wins": 0,
+      "pnl_delta": 1025093.0349065674,
+      "rs_paid": 2583870.0,
+      "rs_pnl": -428607.75,
+      "rs_wins": 0
+    },
+    "001250 GS글로벌": {
+      "count": 9,
+      "current_paid": 329753.89,
+      "current_pnl": -43397.93385162567,
+      "current_wins": 2,
+      "pnl_delta": -527231.4852535136,
+      "rs_paid": 3735524.8950000005,
+      "rs_pnl": -570629.4191051392,
+      "rs_wins": 0
+    },
+    "001740 SK네트웍스": {
+      "count": 9,
+      "current_paid": 0,
+      "current_pnl": 0,
+      "current_wins": 0,
+      "pnl_delta": -1137018.405,
+      "rs_paid": 5425486.04,
+      "rs_pnl": -1137018.405,
+      "rs_wins": 2
+    },
+    "001820 삼화콘덴서": {
+      "count": 11,
+      "current_paid": 0,
+      "current_pnl": 0,
+      "current_wins": 0,
+      "pnl_delta": -3611479.0110619846,
+      "rs_paid": 19528949.55,
+      "rs_pnl": -3611479.0110619846,
+      "rs_wins": 0
+    },
+    "003000 부광약품": {
+      "count": 4,
+      "current_paid": 0,
+      "current_pnl": 0,
+      "current_wins": 0,
+      "pnl_delta": -3436.750892730235,
+      "rs_paid": 32508.690000000002,
+      "rs_pnl": -3436.750892730235,
+      "rs_wins": 0
+    },
+    "003160 디아이": {
+      "count": 8,
+      "current_paid": 23807357.55,
+      "current_pnl": -3052654.252033731,
+      "current_wins": 1,
+      "pnl_delta": 0.0,
+      "rs_paid": 23807357.55,
+      "rs_pnl": -3052654.252033731,
+      "rs_wins": 1
+    },
+    "003230 삼양식품": {
+      "count": 8,
+      "current_paid": 31150656.0,
+      "current_pnl": -308988.0,
+      "current_wins": 3,
+      "pnl_delta": 0.0,
+      "rs_paid": 31150656.0,
+      "rs_pnl": -308988.0,
+      "rs_wins": 3
+    },
+    "003490 대한항공": {
+      "count": 20,
+      "current_paid": 120034482.05,
+      "current_pnl": -637147.1000000024,
+      "current_wins": 4,
+      "pnl_delta": 0.0,
+      "rs_paid": 120034482.05,
+      "rs_pnl": -637147.1000000024,
+      "rs_wins": 4
+    },
+    "004710 한솔테크닉스": {
+      "count": 16,
+      "current_paid": 0,
+      "current_pnl": 0,
+      "current_wins": 0,
+      "pnl_delta": -1713369.3886735789,
+      "rs_paid": 14365342.740500001,
+      "rs_pnl": -1713369.3886735789,
+      "rs_wins": 2
+    },
+    "005930 삼성전자": {
+      "count": 19,
+      "current_paid": 64529048.6,
+      "current_pnl": -5397709.561154515,
+      "current_wins": 4,
+      "pnl_delta": 5851166.961154515,
+      "rs_paid": 8487111.6,
+      "rs_pnl": 453457.4000000004,
+      "rs_wins": 2
+    },
+    "006340 대원전선": {
+      "count": 15,
+      "current_paid": 0,
+      "current_pnl": 0,
+      "current_wins": 0,
+      "pnl_delta": -57342.428828129734,
+      "rs_paid": 21073843.42,
+      "rs_pnl": -57342.428828129734,
+      "rs_wins": 4
+    },
+    "007340 DN오토모티브": {
+      "count": 8,
+      "current_paid": 20106514.6,
+      "current_pnl": -308955.55000000075,
+      "current_wins": 1,
+      "pnl_delta": 0.0,
+      "rs_paid": 20106514.6,
+      "rs_pnl": -308955.55000000075,
+      "rs_wins": 1
+    },
+    "009150 삼성전기": {
+      "count": 46,
+      "current_paid": 66208163.5,
+      "current_pnl": 12439692.878551766,
+      "current_wins": 18,
+      "pnl_delta": -3981020.1214482347,
+      "rs_paid": 96210099.0,
+      "rs_pnl": 8458672.75710353,
+      "rs_wins": 21
+    },
+    "010820 퍼스텍": {
+      "count": 18,
+      "current_paid": 0,
+      "current_pnl": 0,
+      "current_wins": 0,
+      "pnl_delta": 1647311.429961409,
+      "rs_paid": 39635724.54000001,
+      "rs_pnl": 1647311.429961409,
+      "rs_wins": 8
+    },
+    "011070 LG이노텍": {
+      "count": 14,
+      "current_paid": 0,
+      "current_pnl": 0,
+      "current_wins": 0,
+      "pnl_delta": -1056617.4529871475,
+      "rs_paid": 24130141.0,
+      "rs_pnl": -1056617.4529871475,
+      "rs_wins": 3
+    },
+    "011200 HMM": {
+      "count": 16,
+      "current_paid": 112025286.25000001,
+      "current_pnl": 3699815.324999992,
+      "current_wins": 9,
+      "pnl_delta": 0.0,
+      "rs_paid": 112025286.25000001,
+      "rs_pnl": 3699815.324999992,
+      "rs_wins": 9
+    },
+    "011930 신성이엔지": {
+      "count": 1,
+      "current_paid": 0,
+      "current_pnl": 0,
+      "current_wins": 0,
+      "pnl_delta": -1872.4749999999985,
+      "rs_paid": 41762.55,
+      "rs_pnl": -1872.4749999999985,
+      "rs_wins": 0
+    },
+    "013030 하이록코리아": {
+      "count": 5,
+      "current_paid": 10535379.4,
+      "current_pnl": -1136755.704819245,
+      "current_wins": 0,
+      "pnl_delta": 1136755.704819245,
+      "rs_paid": 0,
+      "rs_pnl": 0,
+      "rs_wins": 0
+    },
+    "014620 성광벤드": {
+      "count": 3,
+      "current_paid": 280920.75,
+      "current_pnl": -6882.424999999974,
+      "current_wins": 1,
+      "pnl_delta": 6882.424999999974,
+      "rs_paid": 0,
+      "rs_pnl": 0,
+      "rs_wins": 0
+    },
+    "017900 광전자": {
+      "count": 15,
+      "current_paid": 0,
+      "current_pnl": 0,
+      "current_wins": 0,
+      "pnl_delta": -406792.15999999974,
+      "rs_paid": 14474389.065000001,
+      "rs_pnl": -406792.15999999974,
+      "rs_wins": 5
+    },
+    "017960 한국카본": {
+      "count": 6,
+      "current_paid": 16673773.200000001,
+      "current_pnl": 365528.8637309273,
+      "current_wins": 4,
+      "pnl_delta": 516789.83626907197,
+      "rs_paid": 12585249.600000001,
+      "rs_pnl": 882318.6999999993,
+      "rs_wins": 4
+    },
+    "019210 와이지-원": {
+      "count": 9,
+      "current_paid": 15343941.440000001,
+      "current_pnl": 1196380.8049999995,
+      "current_wins": 8,
+      "pnl_delta": 2580.510000000002,
+      "rs_paid": 15362479.205000002,
+      "rs_pnl": 1198961.3149999995,
+      "rs_wins": 9
+    },
+    "021240 코웨이": {
+      "count": 16,
+      "current_paid": 97262475.2,
+      "current_pnl": 3512934.6000000043,
+      "current_wins": 15,
+      "pnl_delta": 0.0,
+      "rs_paid": 97262475.2,
+      "rs_pnl": 3512934.6000000043,
+      "rs_wins": 15
+    },
+    "023160 태광": {
+      "count": 12,
+      "current_paid": 18509923.3,
+      "current_pnl": -2029898.8495394106,
+      "current_wins": 6,
+      "pnl_delta": 2029898.8495394106,
+      "rs_paid": 0,
+      "rs_pnl": 0,
+      "rs_wins": 0
+    },
+    "025860 남해화학": {
+      "count": 17,
+      "current_paid": 31131256.945,
+      "current_pnl": -2570245.802374155,
+      "current_wins": 3,
+      "pnl_delta": 1202765.4073741548,
+      "rs_paid": 22288182.2,
+      "rs_pnl": -1367480.3949999998,
+      "rs_wins": 1
+    },
+    "028050 삼성E&A": {
+      "count": 9,
+      "current_paid": 37655598.800000004,
+      "current_pnl": 448958.49999999814,
+      "current_wins": 6,
+      "pnl_delta": 64065.5,
+      "rs_paid": 33535027.200000003,
+      "rs_pnl": 513023.99999999814,
+      "rs_wins": 6
+    },
+    "028670 팬오션": {
+      "count": 32,
+      "current_paid": 136919711.96,
+      "current_pnl": 1864863.442499998,
+      "current_wins": 22,
+      "pnl_delta": 0.0,
+      "rs_paid": 136919711.96,
+      "rs_pnl": 1864863.442499998,
+      "rs_wins": 22
+    },
+    "031330 에스에이엠티": {
+      "count": 28,
+      "current_paid": 536743.91,
+      "current_pnl": 144392.85,
+      "current_wins": 9,
+      "pnl_delta": 271000.42174256954,
+      "rs_paid": 27329943.515,
+      "rs_pnl": 415393.2717425695,
+      "rs_wins": 11
+    },
+    "033100 제룡전기": {
+      "count": 3,
+      "current_paid": 0,
+      "current_pnl": 0,
+      "current_wins": 0,
+      "pnl_delta": -561973.6410710743,
+      "rs_paid": 5243854.0,
+      "rs_pnl": -561973.6410710743,
+      "rs_wins": 0
+    },
+    "033160 엠케이전자": {
+      "count": 12,
+      "current_paid": 0,
+      "current_pnl": 0,
+      "current_wins": 0,
+      "pnl_delta": 1504358.9499999997,
+      "rs_paid": 19526996.625,
+      "rs_pnl": 1504358.9499999997,
+      "rs_wins": 8
+    },
+    "033640 네패스": {
+      "count": 4,
+      "current_paid": 0,
+      "current_pnl": 0,
+      "current_wins": 0,
+      "pnl_delta": -1539.1500000002998,
+      "rs_paid": 4013811.7,
+      "rs_pnl": -1539.1500000002998,
+      "rs_wins": 1
+    },
+    "033780 KT&G": {
+      "count": 28,
+      "current_paid": 183431635.35000002,
+      "current_pnl": -203290.75000000373,
+      "current_wins": 12,
+      "pnl_delta": -6249.5,
+      "rs_paid": 183251265.20000002,
+      "rs_pnl": -209540.25000000373,
+      "rs_wins": 12
+    },
+    "033790 피노": {
+      "count": 19,
+      "current_paid": 0,
+      "current_pnl": 0,
+      "current_wins": 0,
+      "pnl_delta": 884908.2212603587,
+      "rs_paid": 16312592.24,
+      "rs_pnl": 884908.2212603587,
+      "rs_wins": 11
+    },
+    "036930 주성엔지니어링": {
+      "count": 31,
+      "current_paid": 0,
+      "current_pnl": 0,
+      "current_wins": 0,
+      "pnl_delta": 8507739.731455237,
+      "rs_paid": 73237291.4,
+      "rs_pnl": 8507739.731455237,
+      "rs_wins": 22
+    },
+    "037460 삼지전자": {
+      "count": 10,
+      "current_paid": 7243198.525,
+      "current_pnl": -1003467.6498988719,
+      "current_wins": 2,
+      "pnl_delta": 798899.6998988718,
+      "rs_paid": 2725081.5000000005,
+      "rs_pnl": -204567.9500000001,
+      "rs_wins": 0
+    },
+    "037710 광주신세계": {
+      "count": 16,
+      "current_paid": 41259346.325,
+      "current_pnl": -1889689.5250000013,
+      "current_wins": 3,
+      "pnl_delta": 119079.05000000028,
+      "rs_paid": 39073372.275000006,
+      "rs_pnl": -1770610.475000001,
+      "rs_wins": 3
+    },
+    "039030 이오테크닉스": {
+      "count": 6,
+      "current_paid": 0,
+      "current_pnl": 0,
+      "current_wins": 0,
+      "pnl_delta": -2520027.4764725585,
+      "rs_paid": 19757592.0,
+      "rs_pnl": -2520027.4764725585,
+      "rs_wins": 0
+    },
+    "041830 인바디": {
+      "count": 22,
+      "current_paid": 48245259.5,
+      "current_pnl": 2271720.4398058546,
+      "current_wins": 10,
+      "pnl_delta": 1538392.6601941467,
+      "rs_paid": 23454328.8,
+      "rs_pnl": 3810113.100000001,
+      "rs_wins": 7
+    },
+    "044450 KSS해운": {
+      "count": 4,
+      "current_paid": 915250.8200000001,
+      "current_pnl": -90397.76220137234,
+      "current_wins": 0,
+      "pnl_delta": 90397.76220137234,
+      "rs_paid": 0,
+      "rs_pnl": 0,
+      "rs_wins": 0
+    },
+    "050890 쏠리드": {
+      "count": 3,
+      "current_paid": 0,
+      "current_pnl": 0,
+      "current_wins": 0,
+      "pnl_delta": -24412.78500000001,
+      "rs_paid": 239819.19000000003,
+      "rs_pnl": -24412.78500000001,
+      "rs_wins": 0
+    },
+    "052710 아모텍": {
+      "count": 22,
+      "current_paid": 0,
+      "current_pnl": 0,
+      "current_wins": 0,
+      "pnl_delta": -6089101.580516412,
+      "rs_paid": 43180763.1335,
+      "rs_pnl": -6089101.580516412,
+      "rs_wins": 3
+    },
+    "053610 프로텍": {
+      "count": 31,
+      "current_paid": 64575217.75,
+      "current_pnl": -4909921.335141261,
+      "current_wins": 9,
+      "pnl_delta": 4909921.335141261,
+      "rs_paid": 0,
+      "rs_pnl": 0,
+      "rs_wins": 0
+    },
+    "053800 안랩": {
+      "count": 8,
+      "current_paid": 23759185.400000002,
+      "current_pnl": 3555980.3,
+      "current_wins": 8,
+      "pnl_delta": 0.0,
+      "rs_paid": 23759185.400000002,
+      "rs_pnl": 3555980.3,
+      "rs_wins": 8
+    },
+    "058430 포스코스틸리온": {
+      "count": 8,
+      "current_paid": 725406.4800000001,
+      "current_pnl": -97393.22218866773,
+      "current_wins": 0,
+      "pnl_delta": 93083.64944447491,
+      "rs_paid": 34892.26,
+      "rs_pnl": -4309.572744192807,
+      "rs_wins": 0
+    },
+    "058470 리노공업": {
+      "count": 18,
+      "current_paid": 38943227.35,
+      "current_pnl": -93394.16220811782,
+      "current_wins": 11,
+      "pnl_delta": -75143.40603022148,
+      "rs_paid": 18660548.9,
+      "rs_pnl": -168537.5682383393,
+      "rs_wins": 4
+    },
+    "059090 미코": {
+      "count": 2,
+      "current_paid": 0,
+      "current_pnl": 0,
+      "current_wins": 0,
+      "pnl_delta": -7082.030806834304,
+      "rs_paid": 46469.600000000006,
+      "rs_pnl": -7082.030806834304,
+      "rs_wins": 0
+    },
+    "062040 산일전기": {
+      "count": 9,
+      "current_paid": 14874278.0,
+      "current_pnl": -2146995.275090745,
+      "current_wins": 0,
+      "pnl_delta": 1636212.8607894673,
+      "rs_paid": 4283415.5,
+      "rs_pnl": -510782.41430127807,
+      "rs_wins": 0
+    },
+    "066570 LG전자": {
+      "count": 6,
+      "current_paid": 0,
+      "current_pnl": 0,
+      "current_wins": 0,
+      "pnl_delta": -2844147.0,
+      "rs_paid": 11473184.0,
+      "rs_pnl": -2844147.0,
+      "rs_wins": 0
+    },
+    "069960 현대백화점": {
+      "count": 4,
+      "current_paid": 2012013.5,
+      "current_pnl": -266790.7145525936,
+      "current_wins": 1,
+      "pnl_delta": 266790.7145525936,
+      "rs_paid": 0,
+      "rs_pnl": 0,
+      "rs_wins": 0
+    },
+    "073240 금호타이어": {
+      "count": 8,
+      "current_paid": 29638891.750000004,
+      "current_pnl": -2127181.310000002,
+      "current_wins": 0,
+      "pnl_delta": 0.0,
+      "rs_paid": 29638891.750000004,
+      "rs_pnl": -2127181.310000002,
+      "rs_wins": 0
+    },
+    "077360 덕산하이메탈": {
+      "count": 7,
+      "current_paid": 0,
+      "current_pnl": 0,
+      "current_wins": 0,
+      "pnl_delta": -381860.5961192367,
+      "rs_paid": 9944704.715000002,
+      "rs_pnl": -381860.5961192367,
+      "rs_wins": 2
+    },
+    "080220 제주반도체": {
+      "count": 28,
+      "current_paid": 18494700.5,
+      "current_pnl": -1083157.0499999998,
+      "current_wins": 7,
+      "pnl_delta": -2111210.733726233,
+      "rs_paid": 29306293.6,
+      "rs_pnl": -3194367.783726232,
+      "rs_wins": 10
+    },
+    "082920 비츠로셀": {
+      "count": 40,
+      "current_paid": 96444249.7,
+      "current_pnl": 717262.0253935277,
+      "current_wins": 16,
+      "pnl_delta": -1429679.7151672519,
+      "rs_paid": 33877039.45,
+      "rs_pnl": -712417.6897737242,
+      "rs_wins": 6
+    },
+    "083450 GST": {
+      "count": 12,
+      "current_paid": 19086486.85,
+      "current_pnl": 36569.20983609415,
+      "current_wins": 5,
+      "pnl_delta": 103841.81970326728,
+      "rs_paid": 20660043.650000002,
+      "rs_pnl": 140411.02953936142,
+      "rs_wins": 5
+    },
+    "086450 DK센텔리안": {
+      "count": 18,
+      "current_paid": 47023830.1,
+      "current_pnl": -747548.7999999998,
+      "current_wins": 7,
+      "pnl_delta": 1451320.1499999994,
+      "rs_paid": 26357076.400000002,
+      "rs_pnl": 703771.3499999996,
+      "rs_wins": 7
+    },
+    "089860 롯데렌탈": {
+      "count": 8,
+      "current_paid": 59368920.0,
+      "current_pnl": 1872180.3500000024,
+      "current_wins": 6,
+      "pnl_delta": 0.0,
+      "rs_paid": 59368920.0,
+      "rs_pnl": 1872180.3500000024,
+      "rs_wins": 6
+    },
+    "089970 브이엠": {
+      "count": 66,
+      "current_paid": 130807317.10000001,
+      "current_pnl": 4583192.764080973,
+      "current_wins": 40,
+      "pnl_delta": -1581204.923956449,
+      "rs_paid": 102640329.9,
+      "rs_pnl": 3001987.8401245247,
+      "rs_wins": 25
+    },
+    "090430 아모레퍼시픽": {
+      "count": 8,
+      "current_paid": 48514262.400000006,
+      "current_pnl": -1549215.7999999998,
+      "current_wins": 0,
+      "pnl_delta": 0.0,
+      "rs_paid": 48514262.400000006,
+      "rs_pnl": -1549215.7999999998,
+      "rs_wins": 0
+    },
+    "091580 상신이디피": {
+      "count": 1,
+      "current_paid": 0,
+      "current_pnl": 0,
+      "current_wins": 0,
+      "pnl_delta": -4156.777017889643,
+      "rs_paid": 30746.050000000003,
+      "rs_pnl": -4156.777017889643,
+      "rs_wins": 0
+    },
+    "092190 서울바이오시스": {
+      "count": 22,
+      "current_paid": 0,
+      "current_pnl": 0,
+      "current_wins": 0,
+      "pnl_delta": -1340091.1699767346,
+      "rs_paid": 33017191.610000003,
+      "rs_pnl": -1340091.1699767346,
+      "rs_wins": 7
+    },
+    "093370 후성": {
+      "count": 13,
+      "current_paid": 0,
+      "current_pnl": 0,
+      "current_wins": 0,
+      "pnl_delta": -3619746.338479123,
+      "rs_paid": 21710496.97,
+      "rs_pnl": -3619746.338479123,
+      "rs_wins": 0
+    },
+    "095610 테스": {
+      "count": 16,
+      "current_paid": 36134921.2,
+      "current_pnl": 3599487.6500000022,
+      "current_wins": 9,
+      "pnl_delta": -2152509.4000000004,
+      "rs_paid": 30182606.1,
+      "rs_pnl": 1446978.2500000019,
+      "rs_wins": 6
+    },
+    "096530 씨젠": {
+      "count": 11,
+      "current_paid": 22098848.625,
+      "current_pnl": -516670.52500000125,
+      "current_wins": 5,
+      "pnl_delta": 176775.9999999999,
+      "rs_paid": 40318286.85,
+      "rs_pnl": -339894.5250000013,
+      "rs_wins": 6
+    },
+    "098120 마이크로컨텍솔": {
+      "count": 14,
+      "current_paid": 27024476.0,
+      "current_pnl": -2066369.4,
+      "current_wins": 4,
+      "pnl_delta": 798387.3500000001,
+      "rs_paid": 21862244.25,
+      "rs_pnl": -1267982.0499999998,
+      "rs_wins": 4
+    },
+    "103590 일진전기": {
+      "count": 1,
+      "current_paid": 0,
+      "current_pnl": 0,
+      "current_wins": 0,
+      "pnl_delta": -500987.97117030155,
+      "rs_paid": 4365538.5,
+      "rs_pnl": -500987.97117030155,
+      "rs_wins": 0
+    },
+    "104830 원익머트리얼즈": {
+      "count": 1,
+      "current_paid": 52378.450000000004,
+      "current_pnl": -5719.0484949932,
+      "current_wins": 0,
+      "pnl_delta": 5719.0484949932,
+      "rs_paid": 0,
+      "rs_pnl": 0,
+      "rs_wins": 0
+    },
+    "119850 지엔씨에너지": {
+      "count": 13,
+      "current_paid": 34325110.550000004,
+      "current_pnl": 1594129.6500000004,
+      "current_wins": 10,
+      "pnl_delta": 0.0,
+      "rs_paid": 34325110.550000004,
+      "rs_pnl": 1594129.6500000004,
+      "rs_wins": 10
+    },
+    "122640 예스티": {
+      "count": 4,
+      "current_paid": 0,
+      "current_pnl": 0,
+      "current_wins": 0,
+      "pnl_delta": -50808.025,
+      "rs_paid": 478116.10000000003,
+      "rs_pnl": -50808.025,
+      "rs_wins": 2
+    },
+    "131290 티에스이": {
+      "count": 55,
+      "current_paid": 152848228.95000002,
+      "current_pnl": 9533506.759286126,
+      "current_wins": 32,
+      "pnl_delta": -9570524.34417974,
+      "rs_paid": 244866.75,
+      "rs_pnl": -37017.58489361289,
+      "rs_wins": 0
+    },
+    "144960 뉴파워프라즈마": {
+      "count": 2,
+      "current_paid": 0,
+      "current_pnl": 0,
+      "current_wins": 0,
+      "pnl_delta": -3603.5290243684285,
+      "rs_paid": 18607.870000000003,
+      "rs_pnl": -3603.5290243684285,
+      "rs_wins": 0
+    },
+    "160980 싸이맥스": {
+      "count": 4,
+      "current_paid": 0,
+      "current_pnl": 0,
+      "current_wins": 0,
+      "pnl_delta": -28580.267843658847,
+      "rs_paid": 182072.7,
+      "rs_pnl": -28580.267843658847,
+      "rs_wins": 0
+    },
+    "161390 한국타이어앤테크놀로지": {
+      "count": 8,
+      "current_paid": 32016352.6,
+      "current_pnl": -553417.9000000018,
+      "current_wins": 2,
+      "pnl_delta": 0.0,
+      "rs_paid": 32016352.6,
+      "rs_pnl": -553417.9000000018,
+      "rs_wins": 2
+    },
+    "161890 한국콜마": {
+      "count": 8,
+      "current_paid": 33341938.000000004,
+      "current_pnl": 681949.4999999967,
+      "current_wins": 8,
+      "pnl_delta": 0.0,
+      "rs_paid": 33341938.000000004,
+      "rs_pnl": 681949.4999999967,
+      "rs_wins": 8
+    },
+    "178320 서진시스템": {
+      "count": 1,
+      "current_paid": 0,
+      "current_pnl": 0,
+      "current_wins": 0,
+      "pnl_delta": -36231.69625399294,
+      "rs_paid": 249373.5,
+      "rs_pnl": -36231.69625399294,
+      "rs_wins": 0
+    },
+    "178920 PI첨단소재": {
+      "count": 2,
+      "current_paid": 625937.5,
+      "current_pnl": 37915.22500000007,
+      "current_wins": 2,
+      "pnl_delta": -37915.22500000007,
+      "rs_paid": 0,
+      "rs_pnl": 0,
+      "rs_wins": 0
+    },
+    "183300 코미코": {
+      "count": 1,
+      "current_paid": 0,
+      "current_pnl": 0,
+      "current_wins": 0,
+      "pnl_delta": -20075.577000000005,
+      "rs_paid": 129911.5755,
+      "rs_pnl": -20075.577000000005,
+      "rs_wins": 0
+    },
+    "200470 에이팩트": {
+      "count": 7,
+      "current_paid": 0,
+      "current_pnl": 0,
+      "current_wins": 0,
+      "pnl_delta": -19701.146452984955,
+      "rs_paid": 123374.785,
+      "rs_pnl": -19701.146452984955,
+      "rs_wins": 0
+    },
+    "203650 드림시큐리티": {
+      "count": 12,
+      "current_paid": 0,
+      "current_pnl": 0,
+      "current_wins": 0,
+      "pnl_delta": -2044874.2212172418,
+      "rs_paid": 10144253.59,
+      "rs_pnl": -2044874.2212172418,
+      "rs_wins": 1
+    },
+    "218410 RFHIC": {
+      "count": 16,
+      "current_paid": 15025604.65,
+      "current_pnl": -1195882.26030255,
+      "current_wins": 5,
+      "pnl_delta": 1195882.26030255,
+      "rs_paid": 0,
+      "rs_pnl": 0,
+      "rs_wins": 0
+    },
+    "219130 타이거일렉": {
+      "count": 13,
+      "current_paid": 11368126.65,
+      "current_pnl": -696258.5,
+      "current_wins": 0,
+      "pnl_delta": -389777.0884419428,
+      "rs_paid": 13536574.450000001,
+      "rs_pnl": -1086035.5884419428,
+      "rs_wins": 0
+    },
+    "222800 심텍": {
+      "count": 8,
+      "current_paid": 0,
+      "current_pnl": 0,
+      "current_wins": 0,
+      "pnl_delta": -1001566.8000331732,
+      "rs_paid": 7721364.7,
+      "rs_pnl": -1001566.8000331732,
+      "rs_wins": 1
+    },
+    "241710 코스메카코리아": {
+      "count": 8,
+      "current_paid": 27601340.0,
+      "current_pnl": -2049316.6322110654,
+      "current_wins": 0,
+      "pnl_delta": 0.0,
+      "rs_paid": 27601340.0,
+      "rs_pnl": -2049316.6322110654,
+      "rs_wins": 0
+    },
+    "251970 펌텍코리아": {
+      "count": 12,
+      "current_paid": 45111566.0,
+      "current_pnl": 3440796.05,
+      "current_wins": 10,
+      "pnl_delta": 0.0,
+      "rs_paid": 45111566.0,
+      "rs_pnl": 3440796.05,
+      "rs_wins": 10
+    },
+    "252990 샘씨엔에스": {
+      "count": 8,
+      "current_paid": 23446757.46,
+      "current_pnl": -2984686.675000002,
+      "current_wins": 0,
+      "pnl_delta": 0.0,
+      "rs_paid": 23446757.46,
+      "rs_pnl": -2984686.675000002,
+      "rs_wins": 0
+    },
+    "271560 오리온": {
+      "count": 31,
+      "current_paid": 123121906.25000001,
+      "current_pnl": -1776098.3999999983,
+      "current_wins": 6,
+      "pnl_delta": -550024.5500000011,
+      "rs_paid": 167172082.55,
+      "rs_pnl": -2326122.9499999993,
+      "rs_wins": 6
+    },
+    "278470 에이피알": {
+      "count": 35,
+      "current_paid": 109777920.25,
+      "current_pnl": -808269.7681919425,
+      "current_wins": 16,
+      "pnl_delta": -864073.8108269856,
+      "rs_paid": 57632319.0,
+      "rs_pnl": -1672343.579018928,
+      "rs_wins": 8
+    },
+    "290550 디케이티": {
+      "count": 8,
+      "current_paid": 0,
+      "current_pnl": 0,
+      "current_wins": 0,
+      "pnl_delta": -1809759.6638605918,
+      "rs_paid": 11514045.200000001,
+      "rs_pnl": -1809759.6638605918,
+      "rs_wins": 0
+    },
+    "319660 피에스케이": {
+      "count": 23,
+      "current_paid": 13219399.4,
+      "current_pnl": -1048078.9181663194,
+      "current_wins": 4,
+      "pnl_delta": 2697943.3681663196,
+      "rs_paid": 29185612.85,
+      "rs_pnl": 1649864.4500000002,
+      "rs_wins": 11
+    },
+    "322000 HD현대에너지솔루션": {
+      "count": 4,
+      "current_paid": 6730080.0,
+      "current_pnl": -206160.35806784604,
+      "current_wins": 1,
+      "pnl_delta": 206160.35806784604,
+      "rs_paid": 0,
+      "rs_pnl": 0,
+      "rs_wins": 0
+    },
+    "327260 RF머트리얼즈": {
+      "count": 14,
+      "current_paid": 355252.08,
+      "current_pnl": 115552.652,
+      "current_wins": 1,
+      "pnl_delta": -1730231.2635922413,
+      "rs_paid": 21302551.969,
+      "rs_pnl": -1614678.6115922413,
+      "rs_wins": 4
+    },
+    "332570 PS일렉트로닉스": {
+      "count": 3,
+      "current_paid": 0,
+      "current_pnl": 0,
+      "current_wins": 0,
+      "pnl_delta": -15008.984030154232,
+      "rs_paid": 81662.31,
+      "rs_pnl": -15008.984030154232,
+      "rs_wins": 0
+    },
+    "353200 대덕전자": {
+      "count": 3,
+      "current_paid": 8052260.300000001,
+      "current_pnl": -1023030.5580023327,
+      "current_wins": 1,
+      "pnl_delta": 1023030.5580023327,
+      "rs_paid": 0,
+      "rs_pnl": 0,
+      "rs_wins": 0
+    },
+    "354320 알멕": {
+      "count": 1,
+      "current_paid": 0,
+      "current_pnl": 0,
+      "current_wins": 0,
+      "pnl_delta": 356918.5,
+      "rs_paid": 2781766.4000000004,
+      "rs_pnl": 356918.5,
+      "rs_wins": 1
+    },
+    "356680 엑스게이트": {
+      "count": 18,
+      "current_paid": 0,
+      "current_pnl": 0,
+      "current_wins": 0,
+      "pnl_delta": -3195734.993401323,
+      "rs_paid": 27372357.040000003,
+      "rs_pnl": -3195734.993401323,
+      "rs_wins": 3
+    },
+    "356860 티엘비": {
+      "count": 4,
+      "current_paid": 0,
+      "current_pnl": 0,
+      "current_wins": 0,
+      "pnl_delta": -519872.2915368983,
+      "rs_paid": 3213348.8040000005,
+      "rs_pnl": -519872.2915368983,
+      "rs_wins": 1
+    },
+    "375500 DL이앤씨": {
+      "count": 12,
+      "current_paid": 6767435.95,
+      "current_pnl": -759262.5247845938,
+      "current_wins": 0,
+      "pnl_delta": -1012742.8354798596,
+      "rs_paid": 23866646.35,
+      "rs_pnl": -1772005.3602644533,
+      "rs_wins": 2
+    },
+    "383220 F&F": {
+      "count": 16,
+      "current_paid": 62643424.400000006,
+      "current_pnl": -2459300.638283276,
+      "current_wins": 8,
+      "pnl_delta": 31291.850000000515,
+      "rs_paid": 60763809.2,
+      "rs_pnl": -2428008.788283276,
+      "rs_wins": 8
+    },
+    "417840 저스템": {
+      "count": 12,
+      "current_paid": 0,
+      "current_pnl": 0,
+      "current_wins": 0,
+      "pnl_delta": -849793.7323572411,
+      "rs_paid": 4338958.69,
+      "rs_pnl": -849793.7323572411,
+      "rs_wins": 3
+    },
+    "420770 기가비스": {
+      "count": 73,
+      "current_paid": 180173655.70000002,
+      "current_pnl": 9517710.865790535,
+      "current_wins": 45,
+      "pnl_delta": -11384989.315790534,
+      "rs_paid": 34261114.7,
+      "rs_pnl": -1867278.4499999993,
+      "rs_wins": 5
+    },
+    "425040 티이엠씨": {
+      "count": 8,
+      "current_paid": 50475.600000000006,
+      "current_pnl": 17821.800000000003,
+      "current_wins": 3,
+      "pnl_delta": -51453.95012004436,
+      "rs_paid": 12439481.275000002,
+      "rs_pnl": -33632.15012004436,
+      "rs_wins": 2
+    },
+    "425420 티에프이": {
+      "count": 8,
+      "current_paid": 21876766.0,
+      "current_pnl": 5541844.300000002,
+      "current_wins": 7,
+      "pnl_delta": 0.0,
+      "rs_paid": 21876766.0,
+      "rs_pnl": 5541844.300000002,
+      "rs_wins": 7
+    },
+    "452280 한선엔지니어링": {
+      "count": 11,
+      "current_paid": 0,
+      "current_pnl": 0,
+      "current_wins": 0,
+      "pnl_delta": -2647520.3277075426,
+      "rs_paid": 11196419.475000001,
+      "rs_pnl": -2647520.3277075426,
+      "rs_wins": 0
+    },
+    "483650 달바글로벌": {
+      "count": 11,
+      "current_paid": 26251818.75,
+      "current_pnl": 935339.25,
+      "current_wins": 8,
+      "pnl_delta": -108930.25,
+      "rs_paid": 24783119.0,
+      "rs_pnl": 826409.0,
+      "rs_wins": 7
+    }
+  },
+  "exit_reasons": {
+    "상대강도만 청산": {
+      "60일선 청산": 2,
+      "8일 종가 평가": 329,
+      "시가 손절": 24,
+      "장중 손절": 167
+    },
+    "현행만 청산": {
+      "60일선 청산": 1,
+      "8일 종가 평가": 315,
+      "시가 손절": 27,
+      "장중 손절": 95
+    }
+  },
+  "metrics": {
+    "같은 65점 대상·주도주 순위만/기본": {
+      "ahead_vs_same_rank_default": 0,
+      "behind_vs_same_rank_default": 0,
+      "buys": 949,
+      "mdd_median": 0.5120282249999941,
+      "mdd_worst": 3.9115193218183797,
+      "no_buy": 0,
+      "return_mean": 0.200631218695635,
+      "return_median": -5.710000000602733e-05
+    },
+    "눌림 우선만/기본": {
+      "ahead_vs_same_rank_default": 0,
+      "behind_vs_same_rank_default": 0,
+      "buys": 959,
+      "mdd_median": 0.5272449956016834,
+      "mdd_worst": 4.924313945267067,
+      "no_buy": 0,
+      "return_mean": 0.07117507044204034,
+      "return_median": -0.00488262500000225
+    },
+    "상대강도안/10종목 해제": {
+      "ahead_vs_same_rank_default": 10,
+      "behind_vs_same_rank_default": 24,
+      "buys": 1124,
+      "mdd_median": 0.5237677260000129,
+      "mdd_worst": 5.069446069611782,
+      "no_buy": 0,
+      "return_mean": 0.013881698820040762,
+      "return_median": -0.04139499999999963
+    },
+    "상대강도안/20개 해제": {
+      "ahead_vs_same_rank_default": 14,
+      "behind_vs_same_rank_default": 5,
+      "buys": 1035,
+      "mdd_median": 0.5237677260000129,
+      "mdd_worst": 5.076128076574271,
+      "no_buy": 0,
+      "return_mean": 0.010708772514786958,
+      "return_median": -0.04139499999999963
+    },
+    "상대강도안/기본": {
+      "ahead_vs_same_rank_default": 0,
+      "behind_vs_same_rank_default": 0,
+      "buys": 1029,
+      "mdd_median": 0.5237677260000129,
+      "mdd_worst": 4.969710771132263,
+      "no_buy": 0,
+      "return_mean": 0.014785268224184554,
+      "return_median": -0.04139499999999963
+    },
+    "상대강도안/양쪽 해제": {
+      "ahead_vs_same_rank_default": 13,
+      "behind_vs_same_rank_default": 27,
+      "buys": 1171,
+      "mdd_median": 0.5237677260000129,
+      "mdd_worst": 5.072029064074268,
+      "no_buy": 0,
+      "return_mean": 0.013973560505445931,
+      "return_median": -0.04139499999999963
+    },
+    "현행/10종목 해제": {
+      "ahead_vs_same_rank_default": 8,
+      "behind_vs_same_rank_default": 8,
+      "buys": 986,
+      "mdd_median": 0.5272449956016834,
+      "mdd_worst": 4.924313945267067,
+      "no_buy": 0,
+      "return_mean": 0.16308796526606784,
+      "return_median": 0.014959950000004163
+    },
+    "현행/20개 해제": {
+      "ahead_vs_same_rank_default": 0,
+      "behind_vs_same_rank_default": 0,
+      "buys": 945,
+      "mdd_median": 0.5272449956016834,
+      "mdd_worst": 4.924313945267067,
+      "no_buy": 0,
+      "return_mean": 0.16217659106875404,
+      "return_median": 0.014959950000004163
+    },
+    "현행/기본": {
+      "ahead_vs_same_rank_default": 0,
+      "behind_vs_same_rank_default": 0,
+      "buys": 945,
+      "mdd_median": 0.5272449956016834,
+      "mdd_worst": 4.924313945267067,
+      "no_buy": 0,
+      "return_mean": 0.16217659106875404,
+      "return_median": 0.014959950000004163
+    },
+    "현행/양쪽 해제": {
+      "ahead_vs_same_rank_default": 8,
+      "behind_vs_same_rank_default": 8,
+      "buys": 986,
+      "mdd_median": 0.5272449956016834,
+      "mdd_worst": 4.924313945267067,
+      "no_buy": 0,
+      "return_mean": 0.16308796526606784,
+      "return_median": 0.014959950000004163
+    }
+  },
+  "missed_current_reasons": {
+    "10종목 보유 상한": {
+      "count": 17,
+      "current_paid": 33593214.35,
+      "current_pnl": -941592.1789066987,
+      "current_wins": 3,
+      "pnl_delta": 941592.1789066987,
+      "rs_paid": 0,
+      "rs_pnl": 0,
+      "rs_wins": 0
+    },
+    "20개 조사 상한": {
+      "count": 308,
+      "current_paid": 673259396.53,
+      "current_pnl": 12700063.826155666,
+      "current_wins": 151,
+      "pnl_delta": -12700063.826155666,
+      "rs_paid": 0,
+      "rs_pnl": 0,
+      "rs_wins": 0
+    },
+    "계좌위험 잔여 부족": {
+      "count": 103,
+      "current_paid": 234907613.67000002,
+      "current_pnl": -3109200.2196842986,
+      "current_wins": 42,
+      "pnl_delta": 3109200.2196842986,
+      "rs_paid": 0,
+      "rs_pnl": 0,
+      "rs_wins": 0
+    },
+    "기존 보유": {
+      "count": 10,
+      "current_paid": 3239501.975,
+      "current_pnl": -177421.99500000002,
+      "current_wins": 2,
+      "pnl_delta": 177421.99500000002,
+      "rs_paid": 0,
+      "rs_pnl": 0,
+      "rs_wins": 0
+    }
+  },
+  "missed_trade_transition": {
+    "10종목 해제/10종목 보유 상한/계좌위험 잔여 부족": 14,
+    "10종목 해제/10종목 보유 상한/체결": 3,
+    "10종목 해제/20개 조사 상한/20개 조사 상한": 307,
+    "10종목 해제/20개 조사 상한/기존 보유": 1,
+    "10종목 해제/계좌위험 잔여 부족/계좌위험 잔여 부족": 103,
+    "10종목 해제/기존 보유/기존 보유": 10,
+    "20개 해제/10종목 보유 상한/10종목 보유 상한": 17,
+    "20개 해제/20개 조사 상한/10종목 보유 상한": 71,
+    "20개 해제/20개 조사 상한/계좌위험 잔여 부족": 235,
+    "20개 해제/20개 조사 상한/기존 보유": 1,
+    "20개 해제/20개 조사 상한/체결": 1,
+    "20개 해제/계좌위험 잔여 부족/10종목 보유 상한": 3,
+    "20개 해제/계좌위험 잔여 부족/계좌위험 잔여 부족": 100,
+    "20개 해제/기존 보유/10종목 보유 상한": 1,
+    "20개 해제/기존 보유/기존 보유": 9,
+    "양쪽 해제/10종목 보유 상한/계좌위험 잔여 부족": 15,
+    "양쪽 해제/10종목 보유 상한/체결": 2,
+    "양쪽 해제/20개 조사 상한/계좌위험 잔여 부족": 305,
+    "양쪽 해제/20개 조사 상한/기존 보유": 2,
+    "양쪽 해제/20개 조사 상한/체결": 1,
+    "양쪽 해제/계좌위험 잔여 부족/계좌위험 잔여 부족": 103,
+    "양쪽 해제/기존 보유/기존 보유": 10
+  },
+  "new_only_by_quant_score": {
+    "65점 미달": {
+      "count": 422,
+      "current_paid": 0,
+      "current_pnl": 0,
+      "current_wins": 0,
+      "pnl_delta": -12159283.412816813,
+      "rs_paid": 609114595.4380001,
+      "rs_pnl": -12159283.412816813,
+      "rs_wins": 118
+    },
+    "65점 이상": {
+      "count": 100,
+      "current_paid": 0,
+      "current_pnl": 0,
+      "current_wins": 0,
+      "pnl_delta": -3139254.8347274605,
+      "rs_paid": 222504472.824,
+      "rs_pnl": -3139254.8347274605,
+      "rs_wins": 31
+    }
+  },
+  "replays": {
+    "10종목 해제/10종목 보유 상한": 3,
+    "20개 해제/20개 조사 상한": 1,
+    "양쪽 해제/10종목 보유 상한": 2,
+    "양쪽 해제/20개 조사 상한": 1
+  },
+  "trade_groups": {
+    "공통 체결": {
+      "count": 507,
+      "current_paid": 1897565775.535,
+      "current_pnl": 18935994.458054993,
+      "current_wins": 264,
+      "pnl_delta": -1138745.8806230752,
+      "rs_paid": 1909716073.6850002,
+      "rs_pnl": 17797248.57743192,
+      "rs_wins": 264
+    },
+    "상대강도만 체결": {
+      "count": 522,
+      "current_paid": 0,
+      "current_pnl": 0,
+      "current_wins": 0,
+      "pnl_delta": -15298538.247544274,
+      "rs_paid": 831619068.2620001,
+      "rs_pnl": -15298538.247544274,
+      "rs_wins": 149
+    },
+    "현행만 체결": {
+      "count": 438,
+      "current_paid": 944999726.525,
+      "current_pnl": 8471849.43256467,
+      "current_wins": 198,
+      "pnl_delta": -8471849.43256467,
+      "rs_paid": 0,
+      "rs_pnl": 0,
+      "rs_wins": 0
+    }
+  }
+}

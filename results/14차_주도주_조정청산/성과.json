@@ -1,0 +1,439 @@
+{
+  "fresh_windows": {
+    "전체": {
+      "baseline": {
+        "windows": 319,
+        "return_median_pct": -0.0773332000000182,
+        "return_mean_pct": 0.05985554195988803,
+        "return_bottom10_mean_pct": -1.1466148038193322,
+        "positive_pct": 42.00626959247649,
+        "mdd_median_pct": 0.5488564963023745,
+        "mdd_worst_pct": 2.465789589609657,
+        "no_buy_count": 2,
+        "no_buy_pct": 0.6269592476489029,
+        "buys_per_window_mean": 3.6802507836990594
+      },
+      "leader": {
+        "windows": 319,
+        "return_median_pct": 0.049824554999999826,
+        "return_mean_pct": 0.2816952002536078,
+        "return_bottom10_mean_pct": -2.7450590501516148,
+        "positive_pct": 52.66457680250784,
+        "mdd_median_pct": 1.0429066804690468,
+        "mdd_worst_pct": 4.912497095267076,
+        "no_buy_count": 0,
+        "no_buy_pct": 0.0,
+        "buys_per_window_mean": 8.407523510971787
+      },
+      "leader_exit": {
+        "windows": 319,
+        "return_median_pct": 0.021423500000006257,
+        "return_mean_pct": 0.24617465233464159,
+        "return_bottom10_mean_pct": -2.6707575145163736,
+        "positive_pct": 51.09717868338558,
+        "mdd_median_pct": 1.0429066804690468,
+        "mdd_worst_pct": 4.912497095267076,
+        "no_buy_count": 0,
+        "no_buy_pct": 0.0,
+        "buys_per_window_mean": 8.608150470219435
+      }
+    },
+    "비중첩": {
+      "baseline": {
+        "windows": 32,
+        "return_median_pct": -0.14884093749999994,
+        "return_mean_pct": 0.0129175538761208,
+        "return_bottom10_mean_pct": -1.0562180906788705,
+        "positive_pct": 40.625,
+        "mdd_median_pct": 0.5926427780988064,
+        "mdd_worst_pct": 2.465789589609657,
+        "no_buy_count": 0,
+        "no_buy_pct": 0.0,
+        "buys_per_window_mean": 3.65625
+      },
+      "leader": {
+        "windows": 32,
+        "return_median_pct": 0.1266709245310138,
+        "return_mean_pct": 0.42602392390991906,
+        "return_bottom10_mean_pct": -1.9752391613109794,
+        "positive_pct": 56.25,
+        "mdd_median_pct": 0.9385582949474558,
+        "mdd_worst_pct": 4.097370385543419,
+        "no_buy_count": 0,
+        "no_buy_pct": 0.0,
+        "buys_per_window_mean": 7.90625
+      },
+      "leader_exit": {
+        "windows": 32,
+        "return_median_pct": 0.08712650621686135,
+        "return_mean_pct": 0.3847318034425402,
+        "return_bottom10_mean_pct": -1.9752391613109794,
+        "positive_pct": 56.25,
+        "mdd_median_pct": 0.9385582949474558,
+        "mdd_worst_pct": 4.097370385543419,
+        "no_buy_count": 0,
+        "no_buy_pct": 0.0,
+        "buys_per_window_mean": 8
+      }
+    },
+    "2025": {
+      "baseline": {
+        "windows": 150,
+        "return_median_pct": -0.0425820300000157,
+        "return_mean_pct": 0.08928121788834271,
+        "return_bottom10_mean_pct": -1.0375574127598581,
+        "positive_pct": 46.666666666666664,
+        "mdd_median_pct": 0.4971832269029308,
+        "mdd_worst_pct": 2.465789589609657,
+        "no_buy_count": 1,
+        "no_buy_pct": 0.6666666666666666,
+        "buys_per_window_mean": 3.506666666666667
+      },
+      "leader": {
+        "windows": 150,
+        "return_median_pct": 0.29819726904853905,
+        "return_mean_pct": 0.40716586621526224,
+        "return_bottom10_mean_pct": -3.2875426459445976,
+        "positive_pct": 58.0,
+        "mdd_median_pct": 1.5701067255695256,
+        "mdd_worst_pct": 4.3296828536070535,
+        "no_buy_count": 0,
+        "no_buy_pct": 0.0,
+        "buys_per_window_mean": 10.733333333333333
+      },
+      "leader_exit": {
+        "windows": 150,
+        "return_median_pct": 0.29819726904853905,
+        "return_mean_pct": 0.3829619244712273,
+        "return_bottom10_mean_pct": -3.0531752904095266,
+        "positive_pct": 56.666666666666664,
+        "mdd_median_pct": 1.5899536284685156,
+        "mdd_worst_pct": 4.097370385543419,
+        "no_buy_count": 0,
+        "no_buy_pct": 0.0,
+        "buys_per_window_mean": 10.993333333333334
+      }
+    },
+    "2026": {
+      "baseline": {
+        "windows": 169,
+        "return_median_pct": -0.10269274999995526,
+        "return_mean_pct": 0.03373807811806434,
+        "return_bottom10_mean_pct": -1.1645288782564598,
+        "positive_pct": 37.8698224852071,
+        "mdd_median_pct": 0.5959435499999999,
+        "mdd_worst_pct": 2.200162863294519,
+        "no_buy_count": 1,
+        "no_buy_pct": 0.591715976331361,
+        "buys_per_window_mean": 3.834319526627219
+      },
+      "leader": {
+        "windows": 169,
+        "return_median_pct": -0.015466725000012893,
+        "return_mean_pct": 0.17033070383793808,
+        "return_bottom10_mean_pct": -1.7088874903618467,
+        "positive_pct": 47.928994082840234,
+        "mdd_median_pct": 0.6599774500000044,
+        "mdd_worst_pct": 4.912497095267076,
+        "no_buy_count": 0,
+        "no_buy_pct": 0.0,
+        "buys_per_window_mean": 6.34319526627219
+      },
+      "leader_exit": {
+        "windows": 169,
+        "return_median_pct": -0.021108844999995213,
+        "return_mean_pct": 0.12476583091163652,
+        "return_bottom10_mean_pct": -1.8633742079114037,
+        "positive_pct": 46.15384615384615,
+        "mdd_median_pct": 0.6599774500000044,
+        "mdd_worst_pct": 4.912497095267076,
+        "no_buy_count": 0,
+        "no_buy_pct": 0.0,
+        "buys_per_window_mean": 6.491124260355029
+      }
+    }
+  },
+  "exit_effect": {
+    "전체": {
+      "triggered_windows": 43,
+      "exit_fills": 146,
+      "pending_at_end": 25,
+      "ahead": 20,
+      "behind": 21,
+      "tie": 278,
+      "paired_median_pp": 0.0
+    },
+    "비중첩": {
+      "triggered_windows": 2,
+      "exit_fills": 8,
+      "pending_at_end": 9,
+      "ahead": 1,
+      "behind": 1,
+      "tie": 30,
+      "paired_median_pp": 0.0
+    },
+    "2025": {
+      "triggered_windows": 25,
+      "exit_fills": 87,
+      "pending_at_end": 14,
+      "ahead": 12,
+      "behind": 11,
+      "tie": 127,
+      "paired_median_pp": 0.0
+    },
+    "2026": {
+      "triggered_windows": 18,
+      "exit_fills": 59,
+      "pending_at_end": 11,
+      "ahead": 8,
+      "behind": 10,
+      "tie": 151,
+      "paired_median_pp": 0.0
+    }
+  },
+  "continuous": {
+    "2025": {
+      "baseline": {
+        "signals": 65,
+        "buys": 36,
+        "zero_10d": 35,
+        "avg_w": 24.691531631277712,
+        "cum_ret": 9.346866421517763,
+        "mdd": -7.93452378303412,
+        "win_rate": 27.77777777777778,
+        "sharpe": 1.224582001223985,
+        "calmar": 1.1779996729612892
+      },
+      "leader": {
+        "signals": 1196,
+        "buys": 43,
+        "zero_10d": 52,
+        "avg_w": 35.054775439962675,
+        "cum_ret": 10.215176149658678,
+        "mdd": -7.182221074488327,
+        "win_rate": 44.18604651162791,
+        "sharpe": 1.222568616260059,
+        "calmar": 1.4222865104979274
+      },
+      "leader_exit": {
+        "correction_exits": [
+          {
+            "code": "003230",
+            "buy": "20250520",
+            "signal": "20250819",
+            "sell": "20250820",
+            "shares": 4,
+            "price": 1384000.0
+          },
+          {
+            "code": "032350",
+            "buy": "20250520",
+            "signal": "20250819",
+            "sell": "20250820",
+            "shares": 4,
+            "price": 16050.0
+          },
+          {
+            "code": "005930",
+            "buy": "20250811",
+            "signal": "20250826",
+            "sell": "20250827",
+            "shares": 136,
+            "price": 70100.0
+          },
+          {
+            "code": "214450",
+            "buy": "20250520",
+            "signal": "20250901",
+            "sell": "20250902",
+            "shares": 11,
+            "price": 660000.0
+          },
+          {
+            "code": "278470",
+            "buy": "20250729",
+            "signal": "20250903",
+            "sell": "20250904",
+            "shares": 7,
+            "price": 214000.0
+          },
+          {
+            "code": "319660",
+            "buy": "20250908",
+            "signal": "20251118",
+            "sell": "20251119",
+            "shares": 265,
+            "price": 33000.0
+          },
+          {
+            "code": "095610",
+            "buy": "20250916",
+            "signal": "20251118",
+            "sell": "20251119",
+            "shares": 21,
+            "price": 44150.0
+          },
+          {
+            "code": "064760",
+            "buy": "20250922",
+            "signal": "20251118",
+            "sell": "20251119",
+            "shares": 38,
+            "price": 155400.0
+          },
+          {
+            "code": "009150",
+            "buy": "20250926",
+            "signal": "20251118",
+            "sell": "20251119",
+            "shares": 45,
+            "price": 208000.0
+          },
+          {
+            "code": "084370",
+            "buy": "20250929",
+            "signal": "20251118",
+            "sell": "20251119",
+            "shares": 2,
+            "price": 83800.0
+          },
+          {
+            "code": "114810",
+            "buy": "20251107",
+            "signal": "20251118",
+            "sell": "20251119",
+            "shares": 318,
+            "price": 13454.0
+          },
+          {
+            "code": "000660",
+            "buy": "20251013",
+            "signal": "20251119",
+            "sell": "20251120",
+            "shares": 15,
+            "price": 595000.0
+          },
+          {
+            "code": "083450",
+            "buy": "20251111",
+            "signal": "20251121",
+            "sell": "20251124",
+            "shares": 20,
+            "price": 25550.0
+          },
+          {
+            "code": "095340",
+            "buy": "20251209",
+            "signal": "20251216",
+            "sell": "20251217",
+            "shares": 41,
+            "price": 99100.0
+          },
+          {
+            "code": "161390",
+            "buy": "20251209",
+            "signal": "20251218",
+            "sell": "20251219",
+            "shares": 135,
+            "price": 59900.0
+          }
+        ],
+        "pending_correction_exits": 0,
+        "signals": 1196,
+        "buys": 52,
+        "zero_10d": 49,
+        "avg_w": 33.27759718504773,
+        "cum_ret": 13.788523339315063,
+        "mdd": -6.45085255132437,
+        "win_rate": 46.15384615384615,
+        "sharpe": 1.571310306399194,
+        "calmar": 2.137473028504466
+      }
+    },
+    "2026": {
+      "baseline": {
+        "signals": 92,
+        "buys": 52,
+        "zero_10d": 21,
+        "avg_w": 22.82123973474422,
+        "cum_ret": 12.600308653263316,
+        "mdd": -15.121561231344227,
+        "win_rate": 21.153846153846153,
+        "sharpe": 1.1888348294624516,
+        "calmar": 0.8332677069841957
+      },
+      "leader": {
+        "signals": 542,
+        "buys": 50,
+        "zero_10d": 13,
+        "avg_w": 23.3399165919863,
+        "cum_ret": 14.893947700001409,
+        "mdd": -15.969553997442777,
+        "win_rate": 28.000000000000004,
+        "sharpe": 1.2518779623219825,
+        "calmar": 0.932646440995559
+      },
+      "leader_exit": {
+        "correction_exits": [
+          {
+            "code": "082920",
+            "buy": "20260416",
+            "signal": "20260608",
+            "sell": "20260609",
+            "shares": 1,
+            "price": 47700.0
+          },
+          {
+            "code": "131290",
+            "buy": "20260513",
+            "signal": "20260608",
+            "sell": "20260609",
+            "shares": 22,
+            "price": 193100.0
+          },
+          {
+            "code": "000660",
+            "buy": "20260513",
+            "signal": "20260608",
+            "sell": "20260609",
+            "shares": 2,
+            "price": 2050000.0
+          },
+          {
+            "code": "095610",
+            "buy": "20260616",
+            "signal": "20260706",
+            "sell": "20260707",
+            "shares": 5,
+            "price": 157300.0
+          },
+          {
+            "code": "319660",
+            "buy": "20260619",
+            "signal": "20260706",
+            "sell": "20260707",
+            "shares": 2,
+            "price": 170900.0
+          }
+        ],
+        "pending_correction_exits": 0,
+        "signals": 542,
+        "buys": 54,
+        "zero_10d": 13,
+        "avg_w": 22.793426473292495,
+        "cum_ret": 13.695303204290221,
+        "mdd": -14.544731521445975,
+        "win_rate": 25.925925925925924,
+        "sharpe": 1.2871901559541232,
+        "calmar": 0.9415989001994788
+      }
+    }
+  },
+  "input_sha256": {
+    "run_backtest.py": "4d4c332b2b1bfcdf56639de4387fd95f9e116d30fb3179c9dafeba1fad87af8c",
+    "universe.json": "3e757ef65d40988d8fae4299f1dfca66828600caa395fb4c99a4e35aca8ac778",
+    "indices.json": "c493d678c29e4600d2a32f16f08f9adf22a51b70449481eb460394182d7df9af",
+    "ohlcv.json": "7ed4b00f4933c02ebcc796e254deb72d017ce25df1baeabc5f838fdc4032cb64",
+    "financials.json": "dddac599f59fad3affe54ae3f5b064a0045ef8be1ad87dbe1422477622f31213"
+  }
+}
