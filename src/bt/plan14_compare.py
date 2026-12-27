@@ -22,7 +22,7 @@ WINDOW = 10
 
 
 def load_cross_check():
-    path = ROOT.parent / "CODEX" / "backtest" / "run_backtest.py"
+    path = ROOT / "plan14_engine" / "run_backtest.py"
     spec = importlib.util.spec_from_file_location("plan14_saved_cross_check", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

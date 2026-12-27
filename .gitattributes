@@ -1,0 +1,3 @@
+# Keep the exact bytes checked by the original SHA-256 manifest.
+/plan14_engine/run_backtest.py -text
+/plan14_engine/cache/*.json -text

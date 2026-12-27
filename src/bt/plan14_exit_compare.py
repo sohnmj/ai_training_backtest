@@ -86,7 +86,7 @@ def main():
         reference_rows = list(csv.DictReader(file))
     saved = json.loads((REFERENCE / "성과.json").read_text(encoding="utf-8"))
     engine = load_cross_check()
-    paths = [ROOT.parent / "CODEX" / "backtest" / "run_backtest.py"]
+    paths = [Path(engine.__file__)]
     paths.extend(engine.CACHE_DIR / name for name in ("universe.json", "indices.json", "ohlcv.json", "financials.json"))
     current_hashes = {path.name: sha256(path.read_bytes()).hexdigest() for path in paths}
     if current_hashes != saved["input_sha256"]:

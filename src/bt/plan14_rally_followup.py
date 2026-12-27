@@ -1,6 +1,7 @@
 """Compare three independent additions against plan-14's adopted 10% rally cap."""
 import csv
 import json
+import os
 from collections import Counter, defaultdict
 from hashlib import sha256
 from pathlib import Path
@@ -14,7 +15,7 @@ from bt.plan14_rally_ten_attribution import (
 )
 
 OUTPUT = ROOT / "results" / "14차_조기감액_반등_A60_단독비교"
-COMMON = Path("C:/Users/snhkk/손유곤/주식/주식 매매 프로그램/백테스트/공용데이터/주가/수급")
+COMMON = Path(os.environ.get("PLAN14_FLOW_DIR", ROOT / "data" / "flows"))
 BASE, EARLY, REBOUND, A60, PRICE = "현행", "조기 감액", "급락 반등", "횡보 A60", "횡보 A60 가격 대용"
 ARMS = (BASE, EARLY, REBOUND, A60, PRICE)
 STRONG, NORMAL, CORRECTION, SIDEWAYS = "강한 상승", "일반 상승", "조정·하락전환", "횡보"

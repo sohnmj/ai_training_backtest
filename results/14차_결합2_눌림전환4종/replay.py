@@ -7,7 +7,7 @@ from bt.plan14_rally_downgrade import downgrade_runner, OUTPUT as OLD
 from bt.plan14_rally_followup import transition_rebound,candidate_tables
 from bt.plan14_eight_day import excess_returns
 import math
-dest=ROOT/"results/14차_결합2_눌림전환4종"
+dest = ROOT / "results" / "runs" / "plan14_B"
 engine=load_cross_check()
 source,market,modes=input_data(engine)
 import bt.plan14_rally_downgrade as mod
@@ -256,7 +256,7 @@ for year,start,end,fy,_ in PERIODS:
                 assert out['w']==float(prev['w']) and out['cum_ret']==float(prev['ret']) and -out['mdd']==float(prev['mdd'])
             for j,d in enumerate(out['log']):logs.append(dict(arm=label,start=ref['start'],day=j+1,eligible=days[j][0] in eligible,**d))
             rows.append(dict(arm=label,start=ref['start'],end=ref['end'],band=ref['band'],idx=float(ref['idx']),w=out['w'],ret=out['cum_ret'],mdd=-out['mdd'],buys=out['buys'],special_fills=out['reasons'].get('special',0)))
-dest.mkdir(exist_ok=True)
+dest.mkdir(parents=True, exist_ok=True)
 assert len(rows)==319*len(arms)
 write_table(dest/'annual_entries.csv',cfg['auditrows'])
 write_table(dest/'daily.csv',logs)
