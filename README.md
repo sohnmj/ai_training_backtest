@@ -1,6 +1,6 @@
 # 14차 결합② · 눌림 전환 B안 재현
 
-[14차 운용 목차](docs/14차_운용가이드/README.md#plan) · [운용 항목](docs/14차_운용가이드/README.md#check) · [상세 투자흐름도](docs/14_상세_투자흐름도.md) · [B안 사전 검산](docs/14차_운용가이드/10_사전_검산.md#strong-risk-study)
+[14차 운용 목차](docs/14차_운용가이드/README.md#plan) · [운용 항목](docs/14차_운용가이드/README.md#check) · [상세 투자흐름도](docs/14_상세_투자흐름도.md) · [B안 사전 검산](docs/14차_운용가이드/06_백테스트와_검증.md#strong-risk-study)
 
 ## 처음 실행하기
 
