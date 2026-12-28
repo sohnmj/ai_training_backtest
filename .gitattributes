@@ -4,3 +4,26 @@
 # Preserve the script hashes recorded in the stage 04 audits.
 /experiments/14차_04_국면별_독립진입/replay.py -text
 /experiments/14차_04_일반상승채택_횡보조정/replay.py -text
+
+# Preserve source snapshots and recorded input hashes on a fresh checkout.
+/experiments/14차_종목변동성_ETF/**/*.py -text
+/results/comparisons/14차_종목변동성_ETF/**/*.csv -text
+/results/comparisons/14차_종목변동성_ETF/**/*.json -text
+/experiments/14차_04_강한하락_인버스편입/**/*.py -text
+/results/comparisons/14차_04_강한하락_인버스편입/**/*.csv -text
+/results/comparisons/14차_04_강한하락_인버스편입/**/*.json -text
+/experiments/14차_04_스윙매수확대/**/*.py -text
+/results/comparisons/14차_04_스윙매수확대/**/*.csv -text
+/results/comparisons/14차_04_스윙매수확대/**/*.json -text
+/experiments/14차_거래위험_단계완화/**/*.py -text
+/results/comparisons/14차_거래위험_단계완화/**/*.csv -text
+/results/comparisons/14차_거래위험_단계완화/**/*.json -text
+/experiments/14차_세부국면_스윙전환/**/*.py -text
+/results/comparisons/14차_세부국면_스윙전환/**/*.csv -text
+/results/comparisons/14차_세부국면_스윙전환/**/*.json -text
+/experiments/14차_위험한도_비중분해/**/*.py -text
+/results/comparisons/14차_위험한도_비중분해/**/*.csv -text
+/results/comparisons/14차_위험한도_비중분해/**/*.json -text
+/공용데이터/ETF/*.csv text eol=crlf
+/공용데이터/세부국면/시장관측.csv text eol=crlf
+/results/comparisons/14차_강한하락_인버스/*_2022-2026.csv text eol=crlf

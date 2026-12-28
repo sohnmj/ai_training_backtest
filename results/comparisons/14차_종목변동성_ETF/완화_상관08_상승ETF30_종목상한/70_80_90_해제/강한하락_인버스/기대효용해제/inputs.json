@@ -1,0 +1,10 @@
+{
+  "C:\\Users\\snhkk\\손유곤\\공모전\\AI 해커톤 투자대회\\ai_training_backtest\\experiments\\14차_종목변동성_ETF\\soft_inverse.py": "621ed60ea26752a41e3e2fc4122e24af8c4c33f4595494b10ae2721318650e2d",
+  "C:\\Users\\snhkk\\손유곤\\공모전\\AI 해커톤 투자대회\\ai_training_backtest\\experiments\\14차_종목변동성_ETF\\soft_cap.py": "3def7fa323ae8e7e4d3b54a376bb1d0179090ed697f71854b793de4bd4018129",
+  "C:\\Users\\snhkk\\손유곤\\공모전\\AI 해커톤 투자대회\\ai_training_backtest\\experiments\\14차_종목변동성_ETF\\grid.py": "4ed4158d7bf1472ce47b2fe42a1d261d20c75fb51b439405f8dab05c5805a6da",
+  "C:\\Users\\snhkk\\손유곤\\공모전\\AI 해커톤 투자대회\\ai_training_backtest\\experiments\\14차_종목변동성_ETF\\bridge.py": "773230b01caff6479b13f482137b5ffc84475b62eaed525d27bd878472b0c916",
+  "C:\\Users\\snhkk\\손유곤\\공모전\\AI 해커톤 투자대회\\ai_training_backtest\\experiments\\14차_종목변동성_ETF\\soft_inverse_no_utility.py": "3bb8aae3b4f61bd71d5a596cdeced28138fab5d0a042630472ccc2f749705759",
+  "results\\comparisons\\14차_종목변동성_ETF\\완화_상관08_상승ETF30_종목상한\\70_80_90_해제\\강한하락_인버스\\inputs.json": "8d3c0ecdf37a26a03b44d4525faaeeaf8b301391f1707ffa5fd4aba9a2cbf3b5",
+  "results\\comparisons\\14차_종목변동성_ETF\\완화_상관08_상승ETF30_종목상한\\70_80_90_해제\\강한하락_인버스\\windows.csv": "27af162f2c0684875d199daad78e5dbefe6b846a797788298f3cab9554b1ee9a",
+  "results\\comparisons\\14차_종목변동성_ETF\\완화_상관08_상승ETF30_종목상한\\70_80_90_해제\\강한하락_인버스\\summary.csv": "a1b8c5133491db1299d758fb2f536c96fdae33f00e8e82a9099d02db6413ae4b"
+}
