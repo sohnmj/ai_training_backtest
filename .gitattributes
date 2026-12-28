@@ -1,3 +1,6 @@
 # Keep the exact bytes checked by the original SHA-256 manifest.
 /plan14_engine/run_backtest.py -text
 /plan14_engine/cache/*.json -text
+# Preserve the script hashes recorded in the stage 04 audits.
+/experiments/14차_04_국면별_독립진입/replay.py -text
+/experiments/14차_04_일반상승채택_횡보조정/replay.py -text
