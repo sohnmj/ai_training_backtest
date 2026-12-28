@@ -1,4 +1,4 @@
-"""추세추종 규칙 시험: python -m bt.trend_test -> results/추세_시험_보고서.md
+"""추세추종 규칙 시험: python -m bt.trend_test -> results/archive/추세_시험_보고서.md
 
 규칙과 채택 기준은 docs/superpowers/specs/2026-12-26-trend-test.md에 시험 전에 고정했다.
 """
@@ -401,7 +401,7 @@ B는 비용을 0.50%로 높이면 전체 수익률이 크게 떨어진다. 비�
 
 
 def main() -> None:
-    path = ROOT / "results" / "추세_시험_보고서.md"
+    path = ROOT / "results" / "archive" / "추세_시험_보고서.md"
     path.write_text(build(), encoding="utf-8")
     print(path)
 

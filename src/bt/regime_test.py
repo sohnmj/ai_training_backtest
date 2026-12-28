@@ -1,4 +1,4 @@
-"""국면별 매매 시험: python -m bt.regime_test -> results/국면_시험_보고서.md
+"""국면별 매매 시험: python -m bt.regime_test -> results/archive/국면_시험_보고서.md
 
 규칙과 채택 기준은 docs/superpowers/specs/2026-12-26-regime-rules.md에 시험 전에 고정했다.
 """
@@ -283,7 +283,7 @@ R′는 모드를 쓰지 않는다. 견주려고 같은 날의 모드로 나눴�
 
 
 def main() -> None:
-    path = ROOT / "results" / "국면_시험_보고서.md"
+    path = ROOT / "results" / "archive" / "국면_시험_보고서.md"
     path.write_text(build(), encoding="utf-8")
     print(path)
 

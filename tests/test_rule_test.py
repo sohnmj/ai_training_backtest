@@ -119,7 +119,7 @@ def runs(tmp_path, monkeypatch):
     monkeypatch.setattr(experiment, "version", lambda: "v1")
     monkeypatch.setattr(experiment, "build_market", lambda min_marcap, end, groups=False: None)
     monkeypatch.setattr(rule_test, "commit", lambda: "abc123")
-    (tmp_path / "results").mkdir()
+    (tmp_path / "results" / "archive").mkdir(parents=True)
     done, gains = [], {}
 
     def run(market, params, rules, start, end):
@@ -130,7 +130,7 @@ def runs(tmp_path, monkeypatch):
         return Result(nav, *(pd.DataFrame(columns=c) for c in (TRADES, ORDERS, SKIPS)), 0)
 
     monkeypatch.setattr(experiment, "run", run)
-    run.done, run.gains, run.record = done, gains, tmp_path / "results" / "규칙_확인_기록.toml"
+    run.done, run.gains, run.record = done, gains, tmp_path / "results" / "archive" / "규칙_확인_기록.toml"
     return run
 
 

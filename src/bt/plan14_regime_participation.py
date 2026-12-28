@@ -12,9 +12,9 @@ from bt.plan14_rally_ten_attribution import (
     replay_engine, settings, short_stop_order, write_table,
 )
 
-OUTPUT = ROOT / "results" / "14차_국면별_상승비중과_하락강세_진단"
-FOLLOWUP = ROOT / "results" / "14차_조기감액_반등_A60_단독비교"
-ATR_REFERENCE = ROOT / "results" / "14차_강한상승_거래위험1대1점5ATR"
+OUTPUT = ROOT / "results" / "diagnostics" / "14차_국면별_상승비중과_하락강세_진단"
+FOLLOWUP = ROOT / "results" / "comparisons" / "14차_조기감액_반등_A60_단독비교"
+ATR_REFERENCE = ROOT / "results" / "comparisons" / "14차_강한상승_거래위험1대1점5ATR"
 ARMS = {
     "현행": (0.007, 0.10),
     "돌파 주도주만 거래당 1%": (0.01, 0.10),

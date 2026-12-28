@@ -17,8 +17,8 @@ from bt.plan14_compare import (
     summarize,
 )
 
-REFERENCE = ROOT / "results" / "14차_주도주_비교"
-OUTPUT = ROOT / "results" / "14차_주도주_조정청산"
+REFERENCE = ROOT / "results" / "comparisons" / "14차_주도주_비교"
+OUTPUT = ROOT / "results" / "comparisons" / "14차_주도주_조정청산"
 SIDES = ("baseline", "leader", "leader_exit")
 CORRECTION = "조정·하락전환"
 

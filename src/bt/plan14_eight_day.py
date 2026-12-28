@@ -11,8 +11,8 @@ from statistics import mean, median
 from bt.config import ROOT
 from bt.plan14_compare import CROSS_CHECK, PERIODS, is_leader, kospi_regimes, load_cross_check
 
-REFERENCE = ROOT / "results" / "14차_주도주_비교"
-OUTPUT = ROOT / "results" / "14차_8거래일_검산"
+REFERENCE = ROOT / "results" / "comparisons" / "14차_주도주_비교"
+OUTPUT = ROOT / "results" / "comparisons" / "14차_8거래일_검산"
 HORIZONS = (3, 5, 8)
 ARMS = ("current", "relative_strength", "down_gap", "rebound", "trade_risk")
 STRONG, CORRECTION = "강한 상승", "조정·하락전환"

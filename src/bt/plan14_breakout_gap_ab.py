@@ -12,7 +12,7 @@ from bt.plan14_compare import PERIODS, kospi_regimes, load_cross_check
 from bt.plan14_eight_day import HORIZONS, candidate_tables, settings, write_table
 from bt.plan14_trade_attribution import audit_engine, trade_rows
 
-OUTPUT = ROOT / "results" / "14차_신고가우선_갭유지비교"
+OUTPUT = ROOT / "results" / "comparisons" / "14차_신고가우선_갭유지비교"
 ARMS = ("capped", "uncapped")
 DIRECT = "+3% 초과 직접 추가"
 INDIRECT = "+3% 이하 간접 추가"

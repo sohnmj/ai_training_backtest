@@ -12,7 +12,7 @@ from bt.plan14_rally_ten_attribution import (
     replay_engine, settings, short_stop_order, write_table,
 )
 
-OUTPUT = ROOT / "results" / "14차_강한상승_거래위험1대1점5ATR"
+OUTPUT = ROOT / "results" / "comparisons" / "14차_강한상승_거래위험1대1점5ATR"
 BASE = "현행 0.7%·2 ATR"
 ARMS = {BASE: (0.007, 2.0), "거래당 1%·2 ATR": (0.01, 2.0), "거래당 0.7%·1.5 ATR": (0.007, 1.5)}
 

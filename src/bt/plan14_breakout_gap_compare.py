@@ -10,8 +10,8 @@ from bt.config import ROOT
 from bt.plan14_compare import PERIODS, kospi_regimes, load_cross_check
 from bt.plan14_eight_day import HORIZONS, STRONG, candidate_tables, instrument_engine, settings, write_table
 
-REFERENCE = ROOT / "results" / "14차_8거래일_검산"
-OUTPUT = ROOT / "results" / "14차_신고가우선_갭제한해제"
+REFERENCE = ROOT / "results" / "comparisons" / "14차_8거래일_검산"
+OUTPUT = ROOT / "results" / "comparisons" / "14차_신고가우선_갭제한해제"
 ARMS = ("current", "breakout_priority")
 
 

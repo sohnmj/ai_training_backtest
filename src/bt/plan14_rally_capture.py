@@ -12,7 +12,7 @@ from bt.plan14_eight_day import settings, write_table
 from bt.plan14_five_percent_check import OUTPUT as REFERENCE, candidate_variants
 from bt.plan14_trade_attribution import audit_engine, trade_rows
 
-OUTPUT = ROOT / "results" / "14차_코스피급등85_원인"
+OUTPUT = ROOT / "results" / "diagnostics" / "14차_코스피급등85_원인"
 SIDES = ("baseline", "both")
 CASH = 100_000_000
 COST_FACTOR = 1 - 0.0015

@@ -13,7 +13,7 @@ from bt.plan14_five_percent_check import candidate_variants
 from bt.plan14_rally_account_cap import INITIAL_CASH, OUTPUT as REFERENCE, defense_rate, summarize
 from bt.plan14_rally_sizing import short_stop_order
 
-OUTPUT = ROOT / "results" / "14차_계좌위험_강한상승6"
+OUTPUT = ROOT / "results" / "comparisons" / "14차_계좌위험_강한상승6"
 POLICIES = ("고정 3%", "고정 6%", "강한 상승에만 6%")
 
 

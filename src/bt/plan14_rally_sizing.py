@@ -14,7 +14,7 @@ from bt.plan14_five_percent_check import candidate_variants
 from bt.plan14_rally_capture import OUTPUT as RALLY
 from bt.plan14_trade_attribution import audit_engine, trade_rows
 
-OUTPUT = ROOT / "results" / "14차_급등85_위험배정"
+OUTPUT = ROOT / "results" / "comparisons" / "14차_급등85_위험배정"
 SIDES = ("baseline", "shorter_stop")
 ACCOUNT = "계좌 3%·잔여 위험"
 TRADE = "거래 0.5%·2 ATR"

@@ -1,4 +1,4 @@
-"""자료 품질 표: python -m bt.quality -> results/자료_품질.md"""
+"""자료 품질 표: python -m bt.quality -> results/archive/자료_품질.md"""
 import numpy as np
 import pandas as pd
 
@@ -269,7 +269,7 @@ def main() -> None:
     mismatch = pd.read_csv(ROOT / "data" / "price_mismatch.csv", dtype={"code": str})
     panel = load_panel()
     text = report(panel, fin, load_audit(), company, mismatch, filings, signal_pairs(panel))
-    path = ROOT / "results" / "자료_품질.md"
+    path = ROOT / "results" / "archive" / "자료_품질.md"
     path.parent.mkdir(exist_ok=True)
     path.write_text(text, encoding="utf-8")
     print(text)

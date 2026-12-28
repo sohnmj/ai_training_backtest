@@ -15,7 +15,7 @@ from bt.plan14_rally_account_cap import INITIAL_CASH, defense_rate, summarize as
 from bt.plan14_rally_regime_cap import OUTPUT as REFERENCE
 from bt.plan14_rally_sizing import short_stop_order
 
-OUTPUT = ROOT / "results" / "14차_강한상승10_국면종료감액"
+OUTPUT = ROOT / "results" / "comparisons" / "14차_강한상승10_국면종료감액"
 BASE = "고정 3% · 거래 0.5%"
 SIX = "강한 상승 6% · 거래 0.5% · 감액 없음"
 POLICIES = {

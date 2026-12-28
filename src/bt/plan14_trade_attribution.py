@@ -10,8 +10,8 @@ from bt.config import ROOT
 from bt.plan14_compare import CROSS_CHECK, kospi_regimes, load_cross_check
 from bt.plan14_eight_day import candidate_tables, instrument_engine, settings, write_table
 
-REFERENCE = ROOT / "results" / "14차_8거래일_검산"
-OUTPUT = ROOT / "results" / "14차_2026_체결원인"
+REFERENCE = ROOT / "results" / "comparisons" / "14차_8거래일_검산"
+OUTPUT = ROOT / "results" / "diagnostics" / "14차_2026_체결원인"
 CAPS = (("기본", 20, 10), ("20개 해제", None, 10), ("10종목 해제", 20, None), ("양쪽 해제", None, None))
 DURATION = 8
 

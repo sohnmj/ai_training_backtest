@@ -5,7 +5,7 @@ import runpy
 import sys
 
 ROOT = Path(__file__).resolve().parent
-CASE = ROOT / "results" / "14차_결합2_눌림전환4종"
+CASE = ROOT / "results" / "current" / "14차_결합2_눌림전환4종"
 OUTPUT = ROOT / "results" / "runs" / "plan14_B"
 
 
@@ -19,7 +19,7 @@ def main():
         raise SystemExit("Use Python 3.11+ without -O (tested on Python 3.12).")
     sys.path.insert(0, str(ROOT / "src"))
     print("Running 10 x 319 windows...", flush=True)
-    runpy.run_path(str(CASE / "replay.py"), run_name="__main__")
+    runpy.run_path(str(ROOT / "experiments" / CASE.name / "replay.py"), run_name="__main__")
     for name, count in [("windows.csv", 3190), ("summary.csv", 10)]:
         actual = read_rows(OUTPUT / name)
         expected = read_rows(CASE / name)

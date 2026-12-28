@@ -12,7 +12,7 @@ from bt.plan14_eight_day import instrument_engine, settings, write_table
 from bt.plan14_five_percent_check import OUTPUT as HISTORY, candidate_variants
 from bt.plan14_rally_sizing import OUTPUT as SIZING, short_stop_order
 
-OUTPUT = ROOT / "results" / "14차_계좌위험3대4_상하방"
+OUTPUT = ROOT / "results" / "comparisons" / "14차_계좌위험3대4_상하방"
 CAPS = (0.03, 0.04)
 INITIAL_CASH = 100_000_000
 

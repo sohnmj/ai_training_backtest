@@ -15,7 +15,7 @@ from bt.plan14_rally_downgrade import (
     kospi_regimes, load_cross_check, settings, short_stop_order, write_table,
 )
 
-OUTPUT = ROOT / "results" / "14차_코스피10퍼상승29_원인"
+OUTPUT = ROOT / "results" / "diagnostics" / "14차_코스피10퍼상승29_원인"
 CAPS = {"강한 상승 6%": 0.06, "강한 상승 10%": 0.10}
 
 

@@ -13,7 +13,7 @@ from bt.plan14_compare import CROSS_CHECK, PERIODS, is_leader, kospi_regimes, lo
 from bt.plan14_eight_day import HORIZONS, STRONG, annual_profit_and_equity_proxy, candidate_tables, settings, write_table
 from bt.plan14_trade_attribution import audit_engine, trade_rows
 
-OUTPUT = ROOT / "results" / "14차_5퍼_차트비중"
+OUTPUT = ROOT / "results" / "comparisons" / "14차_5퍼_차트비중"
 CASES = {
     "baseline": (65, (40, 30, 30)),
     "cutoff": (60, (40, 30, 30)),

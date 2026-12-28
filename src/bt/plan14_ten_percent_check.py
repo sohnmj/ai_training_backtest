@@ -13,8 +13,8 @@ from bt.plan14_breakout_gap_compare import promote_breakouts
 from bt.plan14_compare import PERIODS, kospi_regimes, load_cross_check
 from bt.plan14_eight_day import candidate_tables, instrument_engine, settings, write_table
 
-REFERENCE = ROOT / "results" / "14차_신고가우선_갭유지비교"
-OUTPUT = ROOT / "results" / "14차_10퍼_목표검산"
+REFERENCE = ROOT / "results" / "comparisons" / "14차_신고가우선_갭유지비교"
+OUTPUT = ROOT / "results" / "comparisons" / "14차_10퍼_목표검산"
 SCENARIOS = (
     ("현행 돌파 우선", 0.10),
     ("돌파 주도주만", 0.10),
@@ -37,7 +37,7 @@ def evaluation_engine(engine):
 
 def prior_tail():
     samples = [
-        ROOT / "results" / "14차_8거래일_검산" / "구간별_성과.csv",
+        ROOT / "results" / "comparisons" / "14차_8거래일_검산" / "구간별_성과.csv",
         BREAKOUT_PRIOR / "구간별_성과.csv",
         REFERENCE / "구간별_성과.csv",
     ]

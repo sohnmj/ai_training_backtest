@@ -1,4 +1,4 @@
-"""비교 보고서: python -m bt.report -> results/비교_보고서.md
+"""비교 보고서: python -m bt.report -> results/archive/비교_보고서.md
 
 2024년까지의 결과만 쓴다. 저장한 원장이 없으면 계산한다.
 """
@@ -183,7 +183,7 @@ def tried(halves) -> tuple[list, list]:
 
 
 def limits() -> str:
-    text = (ROOT / "results" / "자료_품질.md").read_text(encoding="utf-8")
+    text = (ROOT / "results" / "archive" / "자료_품질.md").read_text(encoding="utf-8")
     return text.split("## 알려진 한계")[1].strip()
 
 
@@ -448,7 +448,7 @@ def above_days(panel, year) -> str:
 
 
 def main() -> None:
-    path = ROOT / "results" / "비교_보고서.md"
+    path = ROOT / "results" / "archive" / "비교_보고서.md"
     path.write_text(build(), encoding="utf-8")
     print(path)
 

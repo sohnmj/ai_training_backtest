@@ -75,7 +75,7 @@ def params_toml(p: Params) -> str:
 
 
 def confirm_record():
-    return ROOT / "results" / "규칙_확인_기록.toml"
+    return ROOT / "results" / "archive" / "규칙_확인_기록.toml"
 
 
 def recorded() -> list[Params]:

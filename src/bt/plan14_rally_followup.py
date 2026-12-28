@@ -14,7 +14,7 @@ from bt.plan14_rally_ten_attribution import (
     settings, short_stop_order, write_table,
 )
 
-OUTPUT = ROOT / "results" / "14차_조기감액_반등_A60_단독비교"
+OUTPUT = ROOT / "results" / "comparisons" / "14차_조기감액_반등_A60_단독비교"
 COMMON = Path(os.environ.get("PLAN14_FLOW_DIR", ROOT / "data" / "flows"))
 BASE, EARLY, REBOUND, A60, PRICE = "현행", "조기 감액", "급락 반등", "횡보 A60", "횡보 A60 가격 대용"
 ARMS = (BASE, EARLY, REBOUND, A60, PRICE)
@@ -281,7 +281,7 @@ def main():
     source, market, modes = input_data(engine)
     runner = early_runner(engine)
     cfg = {**settings("current"), "strong_cap": 0.10, "strong_trade_risk": 0.007, "trim": True}
-    ref319 = ROOT/"results"/"14차_8거래일_검산"/"구간별_성과.csv"
+    ref319 = ROOT/"results"/"comparisons"/"14차_8거래일_검산"/"구간별_성과.csv"
     ref_bands = REFERENCE/"상승·하락_구간별_성과.csv"
     with ref319.open(encoding="utf-8-sig",newline="") as file:
         official = [r for r in csv.DictReader(file) if r["side"] == "current"]

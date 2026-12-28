@@ -196,7 +196,7 @@ def main():
     inputs = [Path(engine.__file__)]
     inputs.extend(engine.CACHE_DIR / name for name in ("universe.json", "indices.json", "ohlcv.json", "financials.json"))
     input_hashes = {path.name: sha256(path.read_bytes()).hexdigest() for path in inputs}
-    output = ROOT / "results" / "14차_주도주_비교"
+    output = ROOT / "results" / "comparisons" / "14차_주도주_비교"
     output.mkdir(parents=True, exist_ok=True)
     with (output / "10거래일_구간.csv").open("w", encoding="utf-8-sig", newline="") as file:
         writer = csv.DictWriter(file, fieldnames=list(windows[0]))

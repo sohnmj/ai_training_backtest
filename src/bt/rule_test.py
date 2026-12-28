@@ -1,4 +1,4 @@
-"""규칙 변경 시험: python -m bt.rule_test -> results/규칙_시험_보고서.md
+"""규칙 변경 시험: python -m bt.rule_test -> results/archive/규칙_시험_보고서.md
 
 규칙과 채택 기준은 docs/superpowers/specs/2026-12-26-rule-change-test.md에 시험 전에 고정했다. 보고서는 2024년까지만 계산한다.
 """
@@ -320,7 +320,7 @@ def build() -> str:
 
 
 def main() -> None:
-    path = ROOT / "results" / "규칙_시험_보고서.md"
+    path = ROOT / "results" / "archive" / "규칙_시험_보고서.md"
     path.write_text(build(), encoding="utf-8")
     print(path)
 

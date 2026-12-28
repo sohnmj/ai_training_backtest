@@ -4,7 +4,7 @@ from statistics import mean, median
 from bt.plan14_regime_participation import (ROOT, FOLLOWUP, read_csv, input_data, load_cross_check,
     candidate_variants, short_stop_order, CROSS_CHECK, PERIODS, settings, replay_engine, write_table)
 
-dest = ROOT / "results/14차_일반상승_주도주"
+dest = ROOT / "results/comparisons/14차_일반상승_주도주"
 engine = load_cross_check()
 source, market, modes = input_data(engine)
 names = {r["code"]:r["name"] for r in source[0]}
