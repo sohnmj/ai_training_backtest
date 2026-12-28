@@ -1,0 +1,60 @@
+{
+  "files": {
+    "지수/KOSPI.json": "54c55383e4d072ed86537058726ca1722d42077ba0d44604c520b7fd8fc2de6f",
+    "03확장/계정.csv.gz": "bd51dc8f9f9e01cee7d35c181886d5c059eea268e0126c11cbe7e1a99177f848",
+    "03보완/계정.csv.gz": "76d9d2bc0e909b9cd355d3617055943e382c66a7952f414585300fec4cff2191",
+    "03확장/분류.csv.gz": "8b4c1943eecac10347c57548a227aa408859222abd97d12c83803f2284960a08",
+    "재무/분기공시_2022-2023.csv.gz": "a000e34dd63e86605e02a0931f612d1bb2f1e8b90661305aa509520e67e3f908",
+    "03확장/2023결산.csv.gz": "555ff24da7d5c5658a21f8f265fe536c3932bd05cfc14ba909c653dbc6b24c18",
+    "재무/분기공시.csv.gz": "3c6cd429f43bb814d86a719826a064210e7b8ee5c710255e429932b664016acd",
+    "03확장/감사.csv.gz": "4ac81e8c7973b5fd52bbd73c4f843a796758bf99199cac553f51caf20f26c36d",
+    "03보완/감사.csv.gz": "548ed6995a1e1d274e9d74ad5ea1797f017684c69e7ce52b0bf98551d7c7c71d",
+    "03확장/지정.csv.gz": "e208ddf919310459f49c78c5ef1074f4c253e094ab210e3ebf0339daa8852b6e",
+    "03보완/지정.csv.gz": "86adc8e9ce787d986098eaa04152f84322fa1e81ce5c23735f3c53d8b72ff097",
+    "재무/금융공시_2022-2023.csv.gz": "f9ae3071cfb7c55a07e3600ef895cb6fa082a8d292e4cd9acab330387fd9ca60",
+    "재무/금융공시.csv.gz": "1df2b2ea3d355e18e4a462752f0c8d78f716406f7bdd2fa37a70282bbb6d3512",
+    "03확장/수정계수.csv.gz": "0c3e9cf5a33c3b0557f9be79fe88af32e9017386cf1732d9d2371468e759d669",
+    "03보완/수정계수.csv.gz": "36051d599d3306b97af1665101d680c6b6b623f7bf1ae3f177534794e347cd46",
+    "주가/2022.csv.gz": "dd19d336fdf88f89eece75d9e3f57e10fde0ea7b2af9950c4ab8e727defe37f2",
+    "주가/2023.csv.gz": "d54c4bd610aa2e9e806f576b329e9f6f3dbb571bbbf5f635e7f50c696d0b047f",
+    "주가/2024.csv.gz": "3d213b4d21e643e6beb4ce6e76ed3114e43c2d16528d1359456a9bd5533a61f2",
+    "주가/2025.csv.gz": "68e33af2240b55067c08c70212e82bb5e927faaf6e1d6bf03d67eda5ee15b6a6",
+    "주가/2026.csv.gz": "2925764aaf5d09b8a1620e5fa1d88e9c8c823f7e1e680106dbefeca691e24acd"
+  },
+  "code": "3525f863455abf7a3e4765d6f73f41c1e7fb38f9a3829301d8d1987e00c3d0d4",
+  "first": "20240311",
+  "last": "20261215",
+  "end": "20261224",
+  "years": [
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+  ],
+  "universe": 380,
+  "bank": 22,
+  "audit_by_year": {
+    "2024": 28,
+    "2025": 89,
+    "2026": 89
+  },
+  "audit": 95,
+  "ranked": 61,
+  "n": 674,
+  "market_after672": {
+    "조정": 169,
+    "강한 하락": 85,
+    "횡보": 35,
+    "일반 상승": 75,
+    "강한 상승": 182
+  },
+  "excluded": {
+    "전년비 이력 부족": 3452,
+    "감사 미확인": 11972,
+    "이자보상 3배 미달": 6794,
+    "흑자·현금·분모": 3794,
+    "연간 미공개": 1149,
+    "재무 금액 미확인": 582
+  }
+}
